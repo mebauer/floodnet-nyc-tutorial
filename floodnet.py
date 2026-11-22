@@ -1233,7 +1233,7 @@ def plot_flood_event(
     return fig, ax
 
 
-def plot_sensor_profiles(df, sensor_id=None, alpha=None):
+def plot_sensor_profiles(df, sensor_id=None, alpha=None, marker="o"):
     """Overlay flood depth-vs-time curves, one line per event.
 
     Args:
@@ -1243,6 +1243,8 @@ def plot_sensor_profiles(df, sensor_id=None, alpha=None):
         sensor_id: Plot only this sensor. None plots every event in `df`.
         alpha: Line opacity 0-1. None scales it to row count so dense
             overlays stay legible.
+        marker: Marker on each reading, which shows irregular sampling.
+            Pass None for many events, where markers merge into a block.
 
     Returns:
         (Figure, Axes), undisplayed, so the caller can title or save.
@@ -1281,7 +1283,7 @@ def plot_sensor_profiles(df, sensor_id=None, alpha=None):
             depths,
             color=COLORBLIND_PALETTE[0],
             alpha=alpha,
-            marker="o",  # exposes irregular sampling a bare line would hide
+            marker=marker,
             linestyle="-",
         )
 
