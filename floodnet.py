@@ -1446,7 +1446,7 @@ def plot_storm_events(
     unique_sensors = (
         events.select(sensor_col)
         .drop_nulls()
-        .unique()
+        .unique(maintain_order=True)
         .to_series()
         .to_list()
     )

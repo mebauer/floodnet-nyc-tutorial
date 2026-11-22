@@ -51,7 +51,7 @@ reading at the sensor can mean deeper water at the local low point (caveat 1).
 | Severe flood | Event with peak depth ≥ 12 in at the sensor | Flood Maps "deep and contiguous" tier (≥ 1 ft); "severe" is this project's name for it. Matches `duration_above_12_inches_mins` | notebooks 02, 05–07 |
 | 24 in depth | Time to 24 in and time above 24 in (`duration_above_24_inches_mins`) | FloodNet's dataset column. Not a Flood Maps tier, so it doesn't classify floods | notebook 02 section 2 |
 | Rain episode | **Exploratory grouping, not a definition of an event.** Non-tidal events grouped across the whole network: a new episode starts when an event begins more than 6 h after the latest end time of all earlier events | The 6 h default borrows the minimum interevent time used to separate rainstorms (e.g. Driscoll et al. 1989), adapted to flood timing. Results are worth checking at other gaps. See caveat 4 | `floodnet.build_rain_episodes`; notebook 06 checks episode counts across gaps |
-| Deployment (exposure) | Days from install to removal or to the data cutoff, whichever comes first | Sensor metadata; assumes continuous operation (caveat 6) | `floodnet.days_deployed` |
+| Deployment (exposure) | Days from install to removal or to the data cutoff, whichever comes first (notebook 05 section 3.2: to the end of its window, the last complete month, because it counts floods only through then) | Sensor metadata; assumes continuous operation (caveat 6) | `floodnet.days_deployed`; notebook 05 section 3.2 |
 | Data cutoff | End of the latest event in the dataset, not the download date | Keeps rates stable across re-runs. See caveat 8 | notebooks 02, 08 |
 | New event | An event not in `data/event-log.csv` when a download is compared with it, matched on `sensor_id` + `flood_start_time`. The latest batch is the events with the newest `first_seen`. `first_seen` is when this repo first saw the event, not a publish date; events from before the first logged download share that download's date | Row-load timestamps can't be used: a full reload re-stamps every row. A skipped refresh merges two publishes into one batch, and a removed event that returns counts as new | `floodnet.update_event_log`; notebooks 00, 02, 04 |
 | Started before the previous cutoff | Latest-batch event whose start is earlier than the latest end time among events first seen before that batch | Same idea as the data cutoff, applied to the previous batch. Marks events that reached us late; publication has no sharp line, so it isn't a QC measure | `floodnet.previous_cutoff`; notebook 04 |
@@ -111,6 +111,11 @@ flood. For mutually exclusive bins, use < 4 in, 4 to < 12 in, and ≥ 12 in.
    any pooled count. The flag is per sensor, not per event: a tidal sensor can
    still record rain-driven floods. Rain-based rules such as the episode
    grouping apply to non-tidal sensors only.
+   - Exception: notebook 03's storm plots (`plot_storm_events`) pool both
+     groups, because each shows the timing and shape of the events in one
+     storm's window and doesn't rank or summarize sensors. This doesn't extend
+     to other plots, or to counts or statistics taken from a storm, which still
+     follow the rule above.
    - An event at a tidal sensor can span several high tides. FloodNet's
      events can include stretches where depth drops to 10 mm or below, so
      successive tides can join into one event even if the water drains
