@@ -32,7 +32,7 @@ The ultimate goal of this project is to promote these datasets for anyone intere
 
 - [02-sensor-rankings.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/02-sensor-rankings.ipynb): Ranks sensors and flood events by various statistics (e.g., max flood depth).
 
-- [03-flood-profiles.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/03-flood-profiles.ipynb): Teaches how to generate flood profiles and other hydrograph statistics (e.g., rising limb, recession time, etc.).
+- [03-flood-profiles.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/03-flood-profiles.ipynb): Teaches how to read and plot flood profiles (depth over time), time how fast events reach a depth, and compare sensors during notable storms.
 
 - [04-latest-refresh.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/04-latest-refresh.ipynb): Shows the flood events added in the most recent data refresh and how they rank against every event on record.
 

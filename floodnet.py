@@ -145,7 +145,7 @@ def dataset_info(
     dataset_id,
     base_url="https://data.cityofnewyork.us"
 ):
-    """Print dataset metadata from NYC Open Data and update the manifest file.
+    """Print dataset metadata from NYC Open Data.
 
     Fetches dataset metadata from the Socrata API and prints a structured summary
     of key fields.
@@ -795,9 +795,9 @@ def storm_events(
 
     Note:
         Counts are not comparable across storms without accounting for how
-        many sensors were deployed at the time. The FloodNet network grew from
-        9 sensors in 2021 to over 300 by 2025, so a raw count across years
-        largely measures deployment history. `window_end - window_start` also
+        many sensors were deployed at the time. The FloodNet network has grown
+        since the first install in October 2020 (METHODS.md caveat 7), so a
+        raw count across years largely measures deployment history. `window_end - window_start` also
         varies with `time_buffer`, so storms compared by count should share a
         buffer.
 
@@ -1032,6 +1032,8 @@ def plot_threshold_crossings(
         time_col: Crossing time in seconds; positions the vertical line.
         threshold_col: Threshold depth; positions the horizontal line.
         name_col, depth_max_col, start_col, end_col: Title text only.
+            Start and end are labeled ET, so pass New York times (the
+            `time_to_threshold` default).
         x_values_col: Elapsed seconds, parallel to `y_values_col`.
         y_values_col: Depths in inches.
 
@@ -1068,14 +1070,14 @@ def plot_threshold_crossings(
         fig, ax = plt.subplots(figsize=(6, 4))
 
         # Plot time series.
-        ax.plot(x, y, marker="o", linestyle="-")
+        ax.plot(x, y, marker="o", linestyle="-", color=COLORBLIND_PALETTE[0])
 
         # Vertical line at time-to-threshold.
         if np.isfinite(time_to_thresh):
             ax.axvline(
                 x=float(time_to_thresh),
-                color="purple",
-                linestyle="--",
+                color="grey",
+                linestyle=":",
                 label=f"Time to {threshold_inches:g}in",
             )
 
@@ -1083,7 +1085,7 @@ def plot_threshold_crossings(
         if np.isfinite(threshold_inches):
             ax.axhline(
                 y=float(threshold_inches),
-                color="red",
+                color="grey",
                 linestyle="--",
                 label=f"{threshold_inches:g}in",
             )
@@ -1092,15 +1094,18 @@ def plot_threshold_crossings(
         start_txt = (
             start.strftime("%Y-%m-%d %H:%M") if start is not None else "?"
         )
-        # End is same-day in the common case, so time alone reads cleaner.
+        # End is same-day in the common case, so time alone reads cleaner;
+        # show its date only when the event runs past midnight.
+        same_day = start is not None and end is not None and end.date() == start.date()
         end_txt = (
-            end.strftime("%H:%M") if end is not None else "?"
+            end.strftime("%H:%M" if same_day else "%Y-%m-%d %H:%M")
+            if end is not None else "?"
         )
         subtitle = (
             f"Threshold: {threshold_inches:g} in • "
             f"Time to threshold: {time_to_thresh:.1f} s ({time_to_thresh/60:.2f} min)\n"
             f"Max depth: {depth_max_inches:.1f} in • "
-            f"{start_txt} – {end_txt}"
+            f"{start_txt} – {end_txt} ET"
         )
         # suptitle carries the sensor; ax title carries the stats subtitle.
         fig.suptitle(main_title, fontsize=12, fontweight="bold", y=0.94)
@@ -1407,7 +1412,9 @@ def plot_storm_events(
         start_col: Event start; also the anchor for each profile's timestamps.
         end_col: Event end; used for window overlap and x-limits.
         max_col: Event peak; events below `min_depth_inches` are dropped.
-        sensor_col: Grouping key for color and legend entries.
+        sensor_col: Grouping key for color and legend entries. Colors
+            repeat past the 8 in `COLORBLIND_PALETTE`, so for crowded storms
+            hide the legend or filter (e.g. `min_depth_inches`).
         ts_sec_col: List column of elapsed seconds, parallel to `ts_in_col`.
         ts_in_col: List column of depths.
         min_depth_inches: Inclusive floor on peak depth. The default of 0
