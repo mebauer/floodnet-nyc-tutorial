@@ -12,19 +12,17 @@ into its own module:
                                     days_deployed)
     Plotting    ->  plotting.py    (plot_*)
 
-Note: ``plot_ranked_sensors`` operates on geopandas ``GeoDataFrame`` objects
+Note that `plot_ranked_sensors` operates on geopandas `GeoDataFrame` objects
 that the caller passes in. geopandas is intentionally NOT imported here, so the
 module still imports in environments where geopandas is not installed.
 """
 
-# Standard library
 import ast
 import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-# Third-party libraries
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
@@ -66,11 +64,10 @@ def download_data(
     base_url="https://data.cityofnewyork.us",
     **params
 ) -> None:
-    """
-    Download a dataset from NYC Open Data using dataset_id.
-    """
+    """Download a dataset from NYC Open Data using dataset_id."""
 
-    # Build URL internally
+    # Socrata serves a dataset's rows at /resource/<id>.csv, but only the first
+    # 1,000 unless `$limit` is passed in `params`.
     url = f"{base_url}/resource/{dataset_id}.csv"
 
     os.makedirs(os.path.dirname(local_file), exist_ok=True)
@@ -90,19 +87,12 @@ def download_attachments(
     base_url="https://data.cityofnewyork.us"
 ):
     """Download all attachments for a given NYC Open Data dataset.
-    
-    Parameters
-    ----------
-    dataset_id : str
-        The NYC Open Data dataset ID.
-    folder : str
-        Local folder to save attachments to.
-    base_url : str
-        Base URL for the NYC Open Data API.
-    Returns
-    -------
-    list[str]
-        List of saved file paths.
+
+    `dataset_id` (str) is the NYC Open Data dataset ID, `folder` (str) the local
+    folder to save attachments to, and `base_url` (str) the base URL for the NYC
+    Open Data API.
+
+    Returns the saved file paths as a list of strings.
     """
     # Fetch the dataset's metadata (the ".json" view describes the dataset,
     # not its rows) and pull the attachment list out of the nested metadata.
@@ -150,12 +140,8 @@ def dataset_info(
     Fetches dataset metadata from the Socrata API and prints a structured summary
     of key fields.
 
-    Parameters
-    ----------
-    dataset_id : str
-        The NYC Open Data dataset ID (e.g. 'kb2e-tjy3').
-    base_url : str
-        Base URL for the NYC Open Data API.
+    `dataset_id` (str) is the NYC Open Data dataset ID (e.g. 'kb2e-tjy3'), and
+    `base_url` (str) is the base URL for the NYC Open Data API.
     """
 
     def parse_timestamp(ts):
@@ -165,13 +151,13 @@ def dataset_info(
             if ts else "N/A"
         )
 
-    # fetch dataset metadata from the Socrata API
+    # Fetch the dataset metadata from the Socrata API.
     metadata = requests.get(f"{base_url}/api/views/{dataset_id}.json").json()
 
-    # extract attachments (e.g. data dictionaries, description PDFs)
+    # Extract attachments (e.g. data dictionaries, description PDFs).
     attachments = metadata.get("metadata", {}).get("attachments", [])
 
-    # basic info
+    # Basic info
     print("=== Dataset Info ===")
     print(f"Name:                {metadata.get('name')}")
     print(f"Description:         {metadata.get('description')}")
@@ -181,42 +167,42 @@ def dataset_info(
     print(f"Views:               {metadata.get('viewCount')}")
     print(f"Downloads:           {metadata.get('downloadCount')}")
 
-    # attribution
+    # Attribution
     print("\n=== Attribution ===")
     print(f"Data Provided By:    {metadata.get('attribution')}")
     print(f"Source Link:         {metadata.get('attributionLink')}")
 
-    # tags
+    # Tags
     print("\n=== Tags ===")
     print(", ".join(metadata.get("tags", [])))
 
-    # license
+    # License
     print("\n=== License ===")
     print(metadata.get("licenseId", "Unspecified"))
 
-    # attachments (e.g. data dictionary, data description PDF)
+    # Attachments (e.g. data dictionary, data description PDF)
     print("\n=== Attachments ===")
     for attachment in attachments:
         print(f"  - {attachment['filename']}")
 
-    # owner
+    # Owner
     print("\n=== Owner ===")
     owner = metadata.get("owner", {})
     print(f"Dataset Owner:       {owner.get('displayName')}")
 
-    # publication
+    # Publication
     print("\n=== Publication ===")
     print(f"Date Made Public:    {parse_timestamp(metadata.get('publicationDate'))}")
     print(f"Category:            {metadata.get('category')}")
     print(f"Provenance:          {metadata.get('provenance')}")
 
-    # engagement
+    # Engagement
     print("\n=== Engagement ===")
     print(f"Average Rating:      {metadata.get('averageRating')}")
     print(f"Total Times Rated:   {metadata.get('totalTimesRated')}")
     print(f"Number of Comments:  {metadata.get('numberOfComments')}")
 
-    # column names and data types
+    # Column names and data types
     print("\n=== Columns ===")
     for col in metadata.get("columns", []):
         print(f"  - {col.get('fieldName'):30} {col.get('dataTypeName')}")
@@ -242,13 +228,13 @@ def dataset_manifest(
             if ts else None
         )
 
-    # Views API, the same source dataset_info prints from
+    # Views API, the same source dataset_info prints from.
     views = requests.get(f"{base_url}/api/views/{dataset_id}.json").json()
 
-    # Agency-set fields (e.g. update frequency), grouped by section
+    # Agency-set fields (e.g. update frequency), grouped by section.
     custom_fields = views.get("metadata", {}).get("custom_fields", {})
 
-    # Build record
+    # Build the record.
     record = {
         "dataset_id": dataset_id,
         "name": views.get("name"),
@@ -278,28 +264,28 @@ def dataset_manifest(
         "last_checked_at": today,
     }
 
-    # Ensure directory exists
+    # Ensure the directory exists.
     path = Path(manifest_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Load or initialize manifest
+    # Load or initialize the manifest.
     if path.exists():
         try:
             manifest = json.loads(path.read_text())
         except json.JSONDecodeError:
-            # corrupted file fallback
+            # Fallback: start a new manifest if the file is corrupted.
             manifest = {"datasets": []}
     else:
         manifest = {"datasets": []}
 
-    # Upsert record
+    # Upsert the record: replace this dataset's entry, or add it.
     manifest["datasets"] = [
         d for d in manifest["datasets"]
         if d["dataset_id"] != dataset_id
     ]
     manifest["datasets"].append(record)
 
-    # Save
+    # Save the manifest.
     path.write_text(json.dumps(manifest, indent=2))
 
     print(f"Manifest updated: {manifest_path}")
@@ -315,7 +301,8 @@ def _read_events_and_log(events_path, log_path):
 
     events = pl.read_csv(
         events_path,
-        # some columns have sparse data, need to expand the row count
+        # Polars infers each column's type from the first rows it reads. Some
+        # columns are empty for many rows, so scan more rows to type them correctly.
         infer_schema_length=100_000,
         try_parse_dates=True,
     )
@@ -331,23 +318,20 @@ def update_event_log(
 ):
     """Add events we haven't seen before to the event log.
 
-    An event is identified by ``EVENT_KEY``. ``first_seen`` is the UTC date of
+    An event is identified by `EVENT_KEY`. `first_seen` is the UTC date of
     the download that first contained it, so rerunning a download or a publisher
     reload adds nothing.
 
     A logged event missing from the download raises an error and writes nothing,
     because a key change would otherwise log existing events as new. After
-    inspecting the rows, make a one-off call with ``allow_missing=True``; don't
+    inspecting the rows, make a one-off call with `allow_missing=True`; don't
     leave it in a notebook, or the check stays off for every later run.
 
-    Args:
-        events_path: The downloaded flood events CSV.
-        log_path: The event log CSV.
-        allow_missing: Delete missing events from the log instead of raising.
-            An event that later returns will count as new.
+    `events_path` and `log_path` are paths (str) to the downloaded flood events
+    CSV and the event log CSV. `allow_missing` (bool) deletes missing events from
+    the log instead of raising; an event that later returns will count as new.
 
-    Returns:
-        Number of events added.
+    Returns the number of events added.
     """
     events, log = _read_events_and_log(events_path, log_path)
 
@@ -385,18 +369,16 @@ def latest_new_events(
 ):
     """Return the flood events in the latest batch of the event log.
 
-    The latest batch is the rows with the newest ``first_seen``. If the latest
+    The latest batch is the rows with the newest `first_seen`. If the latest
     download added nothing, this is still the last batch that added events, and
     a message says so.
 
-    Args:
-        events_path: The downloaded flood events CSV.
-        log_path: The event log CSV.
-        manifest_path: The manifest, read for the latest download date.
-        dataset_id: The flood events dataset's entry in the manifest.
+    `events_path` and `log_path` are paths (str) to the downloaded flood events
+    CSV and the event log CSV. `manifest_path` (str) is the manifest, read for the
+    latest download date, and `dataset_id` (str) is the flood events dataset's
+    entry in the manifest.
 
-    Returns:
-        Polars DataFrame of the batch's rows from ``events_path``.
+    Returns a Polars DataFrame of the batch's rows from `events_path`.
     """
     events, log = _read_events_and_log(events_path, log_path)
 
@@ -436,7 +418,7 @@ def previous_cutoff(
 ):
     """Return the data cutoff before the latest batch, as a UTC datetime.
 
-    This is the latest ``flood_end_time`` among events first seen before the
+    This is the latest `flood_end_time` among events first seen before the
     latest batch.
     """
     events, log = _read_events_and_log(events_path, log_path)
@@ -453,6 +435,8 @@ def previous_cutoff(
             "Run notebook 00 again after FloodNet's next refresh."
         )
 
+    # The CSV holds UTC values with no offset (METHODS.md, "Time zones"), so
+    # attach UTC rather than converting.
     return cutoff.replace(tzinfo=timezone.utc)
 
 
@@ -469,14 +453,12 @@ def to_local_time(df, cols=("flood_start_time", "flood_end_time")):
     `_et` columns for anything read off a calendar or clock (hour, date,
     month, year); durations come out the same in either.
 
-    Args:
-        df: Frame with the timestamp columns. Pandas accepted.
-        cols: Columns to convert. Naive values are read as UTC; columns that
-            already carry a time zone are only converted, so calling this
-            twice is safe.
+    `df` is a frame with the timestamp columns; pandas is accepted. `cols` (a
+    tuple of str) names the columns to convert. Naive values are read as UTC;
+    columns that already carry a time zone are only converted, so calling this
+    twice is safe.
 
-    Returns:
-        Polars DataFrame with each column UTC-aware and a `<col>_et` added.
+    Returns a Polars DataFrame with each column UTC-aware and a `<col>_et` added.
     """
     if not isinstance(df, pl.DataFrame):
         df = pl.from_pandas(df)
@@ -512,19 +494,19 @@ def time_to_threshold(
     reading is already at or above the threshold have no rise to time and are
     skipped, even if they dip and cross it again later.
 
-    Args:
-        df: One row per flood event. Pandas accepted.
-        threshold_inches: Depth to time. Events peaking below are skipped.
-        top_n: Rows returned, fastest first.
-        ts_sec_col: List column of elapsed seconds. JSON strings decoded.
-        ts_in_col: List column of depths, parallel to `ts_sec_col`.
-        max_col: Precomputed event peak; used to skip events cheaply.
-        name_col, start_col, end_col: Carried through for labeling.
+    `df` has one row per flood event; pandas is accepted. `threshold_inches` is
+    the depth to time; events peaking below it are skipped. `top_n` is the number
+    of rows returned, fastest first.
 
-    Returns:
-        Ranked frame with crossing time in seconds and minutes, average rate
-        to threshold, and the full profile as `x_values`/`y_values` for
-        plotting. Empty frame if nothing crosses.
+    `ts_sec_col` (str) is the list column of elapsed seconds; JSON strings are
+    decoded. `ts_in_col` (str) is the list column of depths, parallel to
+    `ts_sec_col`. `max_col` (str) is the precomputed event peak, used to skip
+    events cheaply. `name_col`, `start_col` and `end_col` (str) are carried
+    through for labeling.
+
+    Returns a ranked frame with the crossing time in seconds and minutes, the
+    average rate to threshold, and the full profile as `x_values`/`y_values` for
+    plotting. The frame is empty if nothing crosses.
     """
     if not isinstance(df, pl.DataFrame):
         df = pl.from_pandas(df)
@@ -693,13 +675,11 @@ def _select_storm_events(
     Shared by `storm_events` and `plot_storm_events` so the table and the
     figure always describe the same set of events.
 
-    Returns:
-        (events, storm_dt, window_start, window_end): events sorted by start
+    Returns: (events, storm_dt, window_start, window_end): events sorted by start
         time, possibly empty; the anchor date truncated to local midnight; and
         the window bounds the events were selected against.
 
-    Raises:
-        ValueError: Empty frame.
+    Raises `ValueError` if the frame is empty.
     """
     if df is None:
         raise ValueError("df is empty.")
@@ -721,7 +701,8 @@ def _select_storm_events(
         .item()
     ).replace(hour=0, minute=0, second=0, microsecond=0)
 
-    # Symmetric buffer: time_buffer hours before storm start and after storm end (24h window)
+    # Symmetric buffer: time_buffer hours before storm start and after storm end
+    # (24h window).
     window_start = storm_dt - timedelta(hours=time_buffer)
     window_end = storm_dt + timedelta(hours=24) + timedelta(hours=time_buffer)
 
@@ -771,38 +752,34 @@ def storm_events(
             pl.col("sensor_id").n_unique().alias("sensors_with_events")
         )
 
-    Args:
-        df: One row per flood event. Pandas accepted.
-        date_storm: Anchor date string; parsed then truncated to local midnight.
-            Only a window bound -- it is not reported as the date of any flood.
-        time_buffer: Hours of padding on each side of the 24-hour storm day.
-        storm_name: Label stamped on every returned row; the grouping key.
-        start_col: Event start; also the sort key.
-        end_col: Event end; used for window overlap.
-        max_col: Event peak; events below `min_depth_inches` are dropped.
-        ts_sec_col: List column of elapsed seconds; rows missing it are dropped.
-        ts_in_col: List column of depths; rows missing it are dropped.
-        min_depth_inches: Inclusive floor on peak depth. The default of 0
-            keeps every event; pass 4 to keep only floods (the repo's flood
-            definition, see METHODS.md) or any other floor you can justify.
+    `df` has one row per flood event; pandas is accepted. `date_storm` is an
+    anchor date string, parsed and truncated to local midnight. It only bounds
+    the window and is never reported as the date of a flood. `time_buffer` is
+    the padding on each side of the 24-hour storm day, in hours. `storm_name`
+    is stamped on every returned row as the grouping key.
 
-    Returns:
-        Matched events with `storm_name`, `window_start`, `window_end`, and
-        `min_depth_inches` prepended and the two profile list columns dropped
-        -- every other input column, including anything joined in by the
-        caller, is carried through. Empty frame if no events overlap the
-        window.
+    `start_col` is the event start, used for the window and as the sort key,
+    and `end_col` is the event end, used for the window. `max_col` is the event
+    peak: events whose peak is below `min_depth_inches` are dropped.
+    `min_depth_inches` is an inclusive floor; the default of 0 keeps every
+    event, and passing 4 keeps only floods (the repo's flood definition, see
+    METHODS.md) or any other floor you can justify. `ts_sec_col` (elapsed
+    seconds) and `ts_in_col` (depths) are the profile list columns; rows with
+    no value in either are dropped.
 
-    Note:
-        Counts are not comparable across storms without accounting for how
-        many sensors were deployed at the time. The FloodNet network has grown
-        since the first install in October 2020 (METHODS.md caveat 7), so a
-        raw count across years largely measures deployment history. `window_end - window_start` also
-        varies with `time_buffer`, so storms compared by count should share a
-        buffer.
+    The result has `storm_name`, `window_start`, `window_end` and
+    `min_depth_inches` prepended and the two profile list columns dropped.
+    Every other input column, including anything the caller joined in, is
+    carried through. The frame is empty if no events overlap the window.
 
-    Raises:
-        ValueError: df is None, or empty before window filtering.
+    Counts are not comparable across storms without accounting for how many
+    sensors were deployed at the time. The FloodNet network has grown since
+    the first install in October 2020 (METHODS.md caveat 7), so a raw count
+    across years largely measures deployment history. `window_end - window_start`
+    also varies with `time_buffer`, so storms compared by count should share a
+    buffer.
+
+    Raises `ValueError` if `df` is None, or empty before window filtering.
     """
     events, _, window_start, window_end = _select_storm_events(
         df,
@@ -861,20 +838,15 @@ def build_rain_episodes(
     across the whole network, not to a rainfall record, so episodes are
     inferred from flooding rather than confirmed rain events.
 
-    Args:
-        df: One row per flood event, already filtered to the sensors to group
-            (non-tidal, normally). Pandas accepted.
-        gap_hours: Hours after the latest end of all earlier events that an
-            event must start to begin a new episode. A gap between floods,
-            not a dry period (METHODS.md caveat 4).
-        depth_threshold_inches: Depth a sensor must reach to count as flooded.
-        severe_threshold_inches: Depth for severe flooding.
-        start_col: Event start; the sort key.
-        end_col: Event end.
-        max_col: Event peak depth.
+    `df` has one row per flood event, already filtered to the sensors to group
+    (non-tidal, normally); pandas is accepted. `gap_hours` is that gap: between
+    floods, not a dry period (METHODS.md caveat 4).
+    `depth_threshold_inches` is the depth a sensor must reach to count as
+    flooded, and `severe_threshold_inches` the depth for severe flooding.
+    `start_col` is the event start and the sort key, `end_col` the event end,
+    and `max_col` the event peak depth.
 
-    Returns:
-        (events, sensor_episodes, episodes):
+    Returns: (events, sensor_episodes, episodes):
         - events: the input sorted by start time, plus `latest_end_so_far`
           and `episode_id`.
         - sensor_episodes: one row per sensor per episode, with its earliest
@@ -884,30 +856,31 @@ def build_rain_episodes(
           `sensors_4in`, `sensors_12in`, `start_date`, `end_date`, and
           `duration_hours`.
 
-    Note:
-        `episode_id` is a running count over the sorted record, so a data
-        refresh renumbers it. Select episodes by date, not by id.
+    Note that `episode_id` is a running count over the sorted record, so a data
+    refresh renumbers it. Select episodes by date, not by id.
     """
     if not isinstance(df, pl.DataFrame):
         df = pl.from_pandas(df)
 
     events = (
         df.sort(start_col)
-        # latest end time of any earlier event
+        # Latest end time of any earlier event.
         .with_columns(pl.col(end_col).cum_max().shift(1).alias("latest_end_so_far"))
-        # start a new episode after a gap longer than gap_hours
+        # Start a new episode after a gap longer than gap_hours.
         .with_columns(
             (
                 (pl.col(start_col) - pl.col("latest_end_so_far"))
                 > pl.duration(hours=gap_hours)
             )
+            # The first event has no earlier end time, so it always starts an
+            # episode.
             .fill_null(True)
             .cum_sum()
             .alias("episode_id")
         )
     )
 
-    # one row per sensor per episode, keeping its deepest reading
+    # One row per sensor per episode, keeping its deepest reading.
     sensor_episodes = (
         events.group_by("episode_id", "sensor_id")
         .agg(
@@ -921,7 +894,7 @@ def build_rain_episodes(
         )
     )
 
-    # one row per episode
+    # One row per episode.
     episodes = (
         events.group_by("episode_id")
         .agg(
@@ -954,7 +927,7 @@ def days_deployed(
     installed_col: str = "date_installed",
     removed_col: str = "date_removed",
 ):
-    """Days each sensor was deployed, the exposure behind per-sensor rates.
+    """Return the days each sensor was deployed, the exposure behind per-sensor rates.
 
     Deployment runs from installation to removal or `data_cutoff`, whichever
     comes first. Ending at the data cutoff rather than today keeps a rate from
@@ -964,16 +937,14 @@ def days_deployed(
     The metadata has no uptime record, so this assumes each sensor worked
     continuously while installed -- an upper bound on time actually watched.
 
-    Args:
-        metadata_df: One row per sensor. Pandas accepted.
-        data_cutoff: Date the record runs through, e.g. the end of the latest
-            event in the dataset.
-        installed_col: Install date or datetime.
-        removed_col: Removal date or datetime; null while still deployed.
+    `metadata_df` has one row per sensor; pandas is accepted. `data_cutoff` (a
+    `datetime.date`) is the date the record runs through, e.g. the end of the
+    latest event in the dataset. `installed_col` is the install date or
+    datetime, and `removed_col` the removal date or datetime, null while still
+    deployed.
 
-    Returns:
-        `sensor_id` and `days_deployed`. Sensors installed after the cutoff
-        get zero or negative days; filter on a minimum before computing rates.
+    Returns `sensor_id` and `days_deployed`. Sensors installed after the cutoff
+    get zero or negative days; filter on a minimum before computing rates.
     """
     if not isinstance(metadata_df, pl.DataFrame):
         metadata_df = pl.from_pandas(metadata_df)
@@ -998,7 +969,7 @@ def days_deployed(
 # ===========================================================================
 
 def _tz_label(tz) -> str:
-    """Axis-label name for a column's time zone.
+    """Return the axis-label name for a column's time zone.
 
     Naive columns are labelled UTC, the source convention (see
     `to_local_time`).
@@ -1025,21 +996,17 @@ def plot_threshold_crossings(
     profile plus the crossing time, drawn as a horizontal line at the
     threshold depth and a vertical line at the time it was reached.
 
-    Args:
-        profiles: One row per event. Pandas accepted; None or empty is a
-            no-op. Rows with missing, empty, or mismatched profiles are
-            skipped.
-        time_col: Crossing time in seconds; positions the vertical line.
-        threshold_col: Threshold depth; positions the horizontal line.
-        name_col, depth_max_col, start_col, end_col: Title text only.
-            Start and end are labeled ET, so pass New York times (the
-            `time_to_threshold` default).
-        x_values_col: Elapsed seconds, parallel to `y_values_col`.
-        y_values_col: Depths in inches.
+    `profiles` has one row per event; pandas is accepted, and None or empty is a
+    no-op. Rows with missing, empty, or mismatched profiles are skipped.
+    `time_col` is the crossing time in seconds, which positions the vertical
+    line, and `threshold_col` the threshold depth, which positions the
+    horizontal line. `name_col`, `depth_max_col`, `start_col` and `end_col` are
+    title text only. Start and end are labeled ET, so pass New York times (the
+    `time_to_threshold` default). `x_values_col` holds elapsed seconds, parallel
+    to `y_values_col`, which holds depths in inches.
 
-    Returns:
-        list[(Figure, Axes)], one pair per plotted event, undisplayed, so the
-        caller can title or save each. Empty list if there is nothing to plot.
+    Returns: list[(Figure, Axes)], one pair per plotted event, undisplayed, so
+        the caller can title or save each. Empty list if there is nothing to plot.
     """
     if profiles is None:
         return []
@@ -1136,21 +1103,17 @@ def plot_flood_event(
     are re-anchored to the earliest reading and offset from the event's start
     timestamp, so the x-axis reads as real dates rather than seconds.
 
-    Args:
-        df: Frame whose first row is the event. Pandas accepted.
-        name_col: Sensor label for the title.
-        start_col: Event start timestamp; anchors the x-axis.
-        ts_sec_col: List column of elapsed seconds. JSON strings decoded.
-        ts_in_col: List column of depths, parallel to `ts_sec_col`.
-        ax: Axes to draw on, e.g. one panel of a grid; layout is then the
-            caller's job. None creates a new figure.
+    `df` is a frame whose first row is the event; pandas is accepted. `name_col`
+    is the sensor label for the title, and `start_col` the event start timestamp,
+    which anchors the x-axis. `ts_sec_col` is the list column of elapsed seconds
+    (JSON strings are decoded), and `ts_in_col` the list column of depths,
+    parallel to `ts_sec_col`. `ax` is the Axes to draw on, e.g. one panel of a
+    grid, and layout is then the caller's job; None creates a new figure.
 
-    Returns:
-        (Figure, Axes), undisplayed.
+    Returns: (Figure, Axes), undisplayed.
 
-    Raises:
-        ValueError: Empty frame, missing columns, missing/empty/mismatched
-            profile arrays, or a null start time.
+    Raises `ValueError` for an empty frame, missing columns, profile arrays that
+    are missing, empty or mismatched, or a null start time.
     """
     if not isinstance(df, pl.DataFrame):
         df = pl.from_pandas(df)
@@ -1219,7 +1182,7 @@ def plot_flood_event(
         fig = ax.figure
     ax.plot(timestamps, depths, marker="o", linestyle="-")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d/%y %H:%M", tz=start_time.tzinfo))
-    # Per-axes, not fig.autofmt_xdate: that hides x labels off the bottom row of a grid
+    # Per-axes, not fig.autofmt_xdate: that hides x labels off the bottom row of a grid.
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
 
     title_start = start_time.strftime("%m/%d/%y %H:%M")
@@ -1236,21 +1199,17 @@ def plot_flood_event(
 def plot_sensor_profiles(df, sensor_id=None, alpha=None, marker="o"):
     """Overlay flood depth-vs-time curves, one line per event.
 
-    Args:
-        df: Frame with list columns `flood_profile_time_secs` and
-            `flood_profile_depth_inches`, plus `sensor_id`. Pandas accepted.
-            Any subsetting beyond `sensor_id` is the caller's job.
-        sensor_id: Plot only this sensor. None plots every event in `df`.
-        alpha: Line opacity 0-1. None scales it to row count so dense
-            overlays stay legible.
-        marker: Marker on each reading, which shows irregular sampling.
-            Pass None for many events, where markers merge into a block.
+    `df` is a frame with list columns `flood_profile_time_secs` and
+    `flood_profile_depth_inches`, plus `sensor_id`; pandas is accepted. Any
+    subsetting beyond `sensor_id` is the caller's job. `sensor_id` (str) plots
+    only this sensor; None plots every event in `df`. `alpha` (float) is the line
+    opacity, 0-1; None scales it to row count so dense overlays stay legible.
+    `marker` (str) is the marker on each reading, which shows irregular sampling.
+    Pass None for many events, where markers merge into a block.
 
-    Returns:
-        (Figure, Axes), undisplayed, so the caller can title or save.
+    Returns: (Figure, Axes), undisplayed, so the caller can title or save.
 
-    Raises:
-        ValueError: No rows to plot.
+    Raises `ValueError` if there are no rows to plot.
     """
     if not isinstance(df, pl.DataFrame):
         df = pl.from_pandas(df)
@@ -1299,32 +1258,29 @@ def plot_ranked_profiles(
     ranked_df, events_df, rank_col="rank", ncols=2,
     threshold_inches=None, crossing_col=None,
 ):
-    """Grid of depth profiles for ranked events, one panel per event.
+    """Plot a grid of depth profiles for ranked events, one panel per event.
 
     Rows of `ranked_df` are matched back to `events_df` by sensor and start
     time, so a ranking table needs only its rank and key columns, not the
     profile arrays.
 
-    Args:
-        ranked_df: Ranked events with `rank_col`, `sensor_id` and
-            `flood_start_time_et`. Subset it (e.g. `.head(5)`) to plot fewer.
-            Pandas accepted.
-        events_df: Full events frame with profiles and `tidally_influenced`.
-        rank_col: Rank column, shown in each panel title and used for order.
-        ncols: Panels per row; rows grow with the event count.
-        threshold_inches: Depth marked with a dashed line on every panel,
-            e.g. the threshold a ranking timed. None draws no line.
-        crossing_col: Column of `ranked_df` holding seconds from the event's
-            first reading to the threshold crossing (`time_to_thresh_sec`
-            from `time_to_threshold`), marked with a dotted line. None draws
-            no line.
+    `ranked_df` holds ranked events with `rank_col`, `sensor_id` and
+    `flood_start_time_et`; subset it (e.g. `.head(5)`) to plot fewer. Pandas is
+    accepted. `events_df` is the full events frame with profiles and
+    `tidally_influenced`. `rank_col` (str) is the rank column, shown in each
+    panel title and used for order. `ncols` (int) is the number of panels per
+    row; rows grow with the event count.
 
-    Returns:
-        (Figure, ndarray of Axes), undisplayed and untitled.
+    `threshold_inches` (float) is a depth marked with a dashed line on every
+    panel, e.g. the threshold a ranking timed. `crossing_col` (str) is a column
+    of `ranked_df` holding seconds from the event's first reading to the
+    threshold crossing (`time_to_thresh_sec` from `time_to_threshold`), marked
+    with a dotted line. For either, None draws no line.
 
-    Raises:
-        ValueError: Empty `ranked_df`, or a ranked row matching no event or
-            more than one.
+    Returns: (Figure, ndarray of Axes), undisplayed and untitled.
+
+    Raises `ValueError` if `ranked_df` is empty, or a ranked row matches no event
+    or more than one.
     """
     if not isinstance(ranked_df, pl.DataFrame):
         ranked_df = pl.from_pandas(ranked_df)
@@ -1333,7 +1289,7 @@ def plot_ranked_profiles(
     if ranked_df.is_empty():
         raise ValueError("ranked_df is empty; nothing to plot.")
 
-    # No event ID in the dataset; sensor + start time identifies an event
+    # No event ID in the dataset; sensor + start time identifies an event.
     event_key = ["sensor_id", "flood_start_time_et"]
     events = (
         ranked_df.select([rank_col, *event_key, *([crossing_col] if crossing_col else [])])
@@ -1341,7 +1297,7 @@ def plot_ranked_profiles(
         .sort(rank_col)
     )
     # Fail loudly: a missed match would break mid-grid, a double match would
-    # silently duplicate panels
+    # silently duplicate panels.
     if (
         events.height != ranked_df.height
         or events.select(event_key).is_duplicated().any()
@@ -1363,14 +1319,14 @@ def plot_ranked_profiles(
             ax.axhline(threshold_inches, color="grey", linestyle="--", linewidth=1)
         if crossing_col is not None:
             # Both time_to_threshold and plot_flood_event measure from the
-            # event's first reading, so start + offset lands on the curve
+            # event's first reading, so start + offset lands on the curve.
             ax.axvline(
                 event["flood_start_time_et"][0]
                 + timedelta(seconds=event[crossing_col][0]),
                 color="grey", linestyle=":", linewidth=1,
             )
-        # Tidal vs non-tidal are different regimes (METHODS caveat 3); the
-        # metadata flag is "Yes"/"No", and null when an event lacks metadata
+        # Tidal vs non-tidal are different regimes (METHODS.md caveat 3); the
+        # metadata flag is "Yes"/"No", and null when an event lacks metadata.
         regime = {"Yes": "tidal", "No": "non-tidal"}.get(
             event["tidally_influenced"][0], "tidal flag unknown"
         )
@@ -1378,7 +1334,7 @@ def plot_ranked_profiles(
             f"#{event[rank_col][0]} · {regime} · {ax.get_title()}", fontsize=10
         )
 
-    # Drop panels left over when the count doesn't fill the last row
+    # Drop panels left over when the count doesn't fill the last row.
     for ax in axes.flat[events.height:]:
         ax.remove()
 
@@ -1405,29 +1361,26 @@ def plot_storm_events(
     sensors can be compared for onset order and peak timing. Events are kept
     if they overlap the storm window at all, not just if they start inside it.
 
-    Args:
-        df: One row per flood event. Pandas accepted.
-        date_storm: Storm date string; parsed then truncated to local midnight.
-        time_buffer: Hours of padding on each side of the 24-hour storm day.
-        storm_name: Title text.
-        legend_out: Place the legend outside the axes for crowded plots.
-        start_col: Event start; also the anchor for each profile's timestamps.
-        end_col: Event end; used for window overlap and x-limits.
-        max_col: Event peak; events below `min_depth_inches` are dropped.
-        sensor_col: Grouping key for color and legend entries. Colors
-            repeat past the 8 in `COLORBLIND_PALETTE`, so for crowded storms
-            hide the legend or filter (e.g. `min_depth_inches`).
-        ts_sec_col: List column of elapsed seconds, parallel to `ts_in_col`.
-        ts_in_col: List column of depths.
-        min_depth_inches: Inclusive floor on peak depth. The default of 0
-            keeps every event; pass 4 to keep only floods (the repo's flood
-            definition, see METHODS.md) or any other floor you can justify.
+    `df` has one row per flood event; pandas is accepted. `date_storm` is the
+    storm date string, parsed then truncated to local midnight. `time_buffer` is
+    the hours of padding on each side of the 24-hour storm day, `storm_name` the
+    title text, and `legend_out` places the legend outside the axes for crowded
+    plots.
 
-    Returns:
-        (Figure, Axes), undisplayed.
+    `start_col` is the event start, also the anchor for each profile's
+    timestamps, and `end_col` the event end, used for window overlap and
+    x-limits. `max_col` is the event peak: events below `min_depth_inches` are
+    dropped. `sensor_col` is the grouping key for color and legend entries.
+    Colors repeat past the 8 in `COLORBLIND_PALETTE`, so for crowded storms hide
+    the legend or filter (e.g. `min_depth_inches`). `ts_sec_col` is the list
+    column of elapsed seconds, parallel to `ts_in_col`, the list column of
+    depths. `min_depth_inches` is an inclusive floor on peak depth. The default
+    of 0 keeps every event; pass 4 to keep only floods (the repo's flood
+    definition, see METHODS.md) or any other floor you can justify.
 
-    Raises:
-        ValueError: Empty frame, or no events overlapping the window.
+    Returns: (Figure, Axes), undisplayed.
+
+    Raises `ValueError` for an empty frame, or no events overlapping the window.
     """
     events, storm_dt, _, _ = _select_storm_events(
         df,
@@ -1498,13 +1451,13 @@ def plot_storm_events(
             # Re-anchor to the earliest reading so a nonzero first sample starts at 0.
             secs = secs - secs[0]
 
-            # Strip tzinfo only here, just before passing to matplotlib
+            # Strip tzinfo only here, just before passing to matplotlib, so it draws
+            # the column's wall-clock time (New York time for the default _et columns).
             timestamps = [
                 (start_time + timedelta(seconds=float(s))).replace(tzinfo=None)
                 for s in secs
             ]
 
-            # label sensor only once
             # A sensor with several events gets one legend entry, not one per curve.
             label = None
             if sensor_name not in seen_sensors:
@@ -1572,46 +1525,33 @@ def plot_ranked_sensors(
     figsize=(8, 8),
     cmap="viridis",
 ):
-    """
-    Plot ranked FloodNet sensors on a NYC borough map.
+    """Plot ranked FloodNet sensors on a NYC borough map.
 
     Merges a ranked sensor DataFrame onto point geometries and renders
     each sensor as a choropleth dot scaled by value_col. All sensors
     in metadata_gdf are shown as light gray reference points; only those
     present in ranked_df are colored.
 
-    Parameters
-    ----------
-    ranked_df : pl.DataFrame
-        Polars DataFrame of ranked sensors. Must contain join_col and value_col.
-    metadata_gdf : gpd.GeoDataFrame
-        Point geometries for all deployed sensors. Must contain join_col.
-    boro_gdf : gpd.GeoDataFrame
-        NYC borough boundary polygons used as the base map.
-    value_col : str
-        Column name in ranked_df to use for color mapping.
-    title : str
-        Map title displayed above the plot.
-    label : str, optional
-        Colorbar label. If None, no label is added to the legend.
-    join_col : str, optional
-        Column name to join ranked_df onto metadata_gdf. Default is "sensor_id".
-    figsize : tuple of float, optional
-        Figure dimensions as (width, height) in inches. Default is (8, 8).
-    cmap : str, optional
-        Matplotlib colormap name. Default is "viridis".
+    `ranked_df` (pl.DataFrame) is a Polars DataFrame of ranked sensors and must
+    contain `join_col` and `value_col`. `metadata_gdf` (gpd.GeoDataFrame) holds
+    point geometries for all deployed sensors and must contain `join_col`.
+    `boro_gdf` (gpd.GeoDataFrame) holds the NYC borough boundary polygons used as
+    the base map.
 
-    Returns
-    -------
-    fig : matplotlib.figure.Figure
-        The figure object.
-    ax : matplotlib.axes.Axes
-        The axes object.
+    `value_col` (str) is the column in `ranked_df` to use for color mapping, and
+    `title` (str) the map title displayed above the plot. `label` (str, optional)
+    is the colorbar label; if None, no label is added to the legend. `join_col`
+    (str, optional) is the column to join `ranked_df` onto `metadata_gdf`
+    (default "sensor_id"). `figsize` (tuple of float, optional) is the figure
+    dimensions as (width, height) in inches (default (8, 8)), and `cmap` (str,
+    optional) the Matplotlib colormap name (default "viridis").
+
+    Returns: (fig, ax), the Matplotlib figure and axes objects.
     """
-    # convert Polars to pandas
+    # Convert Polars to pandas, which geopandas merges with.
     ranked_pd = ranked_df.to_pandas()
 
-    # merge ranked metrics onto geometry
+    # Merge ranked metrics onto geometry; the inner join keeps only ranked sensors.
     plot_gdf = (
         metadata_gdf
         .merge(
@@ -1626,14 +1566,14 @@ def plot_ranked_sensors(
         "shrink": 0.70,
     }
 
-    # optional legend label
+    # Optional legend label.
     if label is not None:
         legend_kwds["label"] = label
 
-    # create figure
+    # Create the figure.
     fig, ax = plt.subplots(figsize=figsize)
 
-    # sensor plot
+    # Plot the ranked sensors, colored by value_col.
     plot_gdf.plot(
         column=value_col,
         ax=ax,
@@ -1643,7 +1583,7 @@ def plot_ranked_sensors(
         legend_kwds=legend_kwds,
     )
 
-    # borough boundaries
+    # Plot the borough boundaries.
     boro_gdf.plot(
         ax=ax,
         facecolor="None",
@@ -1652,6 +1592,7 @@ def plot_ranked_sensors(
         zorder=0,
     )
 
+    # Plot every deployed sensor as a gray reference point.
     metadata_gdf.plot(
         ax=ax,
         color="lightgray",
@@ -1659,7 +1600,7 @@ def plot_ranked_sensors(
         zorder=1,
     )
 
-    # labels
+    # Label the plot.
     ax.set_title(title, fontsize=13)
     ax.set_xlabel("Longitude")
     ax.set_ylabel("Latitude")
