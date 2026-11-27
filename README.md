@@ -20,10 +20,10 @@ From NYC Open Data:
 >Visualization of the data in an online data dashboard can be found here: https://dataviz.floodnet.nyc
 
 # 1. Introduction
-FloodNet NYC is a network of low-cost sensors that measure hyperlocal, street-level flooding across New York City in near real time. These tutorials walk through downloading, inspecting, and analyzing the two FloodNet datasets published on NYC Open Data, from a first look at the raw data through sensor rankings and detailed flood-event profiles. They are intended for researchers, students, and community members interested in studying and downloading local flood data.
+FloodNet NYC is a network of low-cost sensors that measure hyperlocal, street-level flooding across New York City in near real time. These tutorials walk through downloading, inspecting, and analyzing the two FloodNet datasets published on NYC Open Data, from a first look at the raw data through sensor rankings and detailed flood-event profiles. They are written for anyone interested in flooding in New York City, and no engineering background is assumed. The questions and methods are steered toward urban hydrology and stormwater engineering: where and when streets flood, how its timing points to rain or tide, and what the observations can and can't tell us about why.
 
 ### Goals
-The ultimate goal of this project is to promote these datasets for anyone interested in analyzing and downloading the data. The FloodNet NYC program is one of my favorite programs in New York City, and I hope you find these tutorials helpful in advancing the study and analysis of flood risk.
+The goal of this project is to show how FloodNet's street-level observations can improve our understanding of urban flooding and support engineering investigations, while keeping the data and methods open to anyone who wants to use them. The FloodNet NYC program is one of my favorite programs in New York City, and I hope you find these tutorials helpful in advancing the study and analysis of flood risk.
 
 # 2. Tutorials
 - [00-download-data.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/00-download-data.ipynb): How to download the FloodNet NYC data from NYC Open Data.
@@ -57,7 +57,7 @@ The ultimate goal of this project is to promote these datasets for anyone intere
 
 **Methods and data caveats.** Definitions, parameters, data caveats and time-zone handling are in [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md). Read it before building your own analysis on this data.
 
-**AI assistance.** I used Claude (Anthropic's Claude Code) to help write the code, notebooks and documentation in this repo. I reviewed the work and am responsible for it. The assistant's configuration files (`CLAUDE.md`, `.claude/`) are personal setup and aren't included. The one exception is [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md): the assistant's instructions load it directly, so the definitions and caveats you read there are the same ones the AI was required to follow. If you analyze this data with an AI assistant, consider giving it METHODS.md too.
+**AI assistance.** I used Claude (Anthropic's Claude Code) to help write the code, notebooks and documentation in this repo. I reviewed the work and am responsible for it. The assistant's configuration files (`CLAUDE.md`, `.claude/`) are personal setup and aren't included. The assistant also works under a project scope document (`PROJECT_SCOPE.md`) that sets the project's mission and the engineering questions it aims to address; it isn't published for now. The one exception is [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md): the assistant's instructions load it directly, so the definitions and caveats you read there are the ones the AI worked under. If you analyze this data with an AI assistant, consider giving it METHODS.md too.
 
 # 4. FloodNet Resources
 
