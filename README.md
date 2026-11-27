@@ -44,9 +44,11 @@ The ultimate goal of this project is to promote these datasets for anyone intere
 
 - [08-tidal-flooding.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/08-tidal-flooding.ipynb): Looks at tidal sensors on their own, using flood timing alone: how the tidal network grew and how much a few sensors dominate it, one event that spans two high tides, gaps between events that follow the 12.4-hour tide, flooding through the spring-neap cycle, and tidal floods by calendar month.
 
+- [09-single-sensor.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/09-single-sensor.ipynb): Follows one non-tidal sensor up close, and works for any non-tidal sensor: what its height above the street's low point means for every depth, rates counted in storms with a range on each, a head-to-head with every other sensor over the same days, checking each event's readings, the shape of each flood and whether the deepest readings hit a ceiling, whether long silences look like a sensor that was offline, and how nearby sensors fared in the same storms.
+
 **Planned: rainfall and tide notebooks.** These notebooks use only FloodNet's two datasets (plus borough boundaries for maps), so notebooks 05, 06 and 08 infer rain and tide from *when* sensors flooded, a stand-in for measuring them directly. Rain stations and tide gauges measure rain and tide themselves at nearby locations; FloodNet recommends NYS Mesonet / NYC Micronet 5-minute stations for rain and NOAA and USGS tide gauges for tides. They are a better basis for defining storms, matching floods to high tides and checking events against the conditions around them. Notebooks that use them are planned, and storms defined from rainfall would likely supersede the rain-episode grouping in notebooks 05 and 06.
 
-**Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–08 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs the rest. Both stop at the first notebook that fails.
+**Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–09 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs the rest. Both stop at the first notebook that fails.
 
 # 3. Data 
 - Street Flooding Events Measured by FloodNet Sensors. Retrieved from https://data.cityofnewyork.us/Environment/FloodNet-Street-Flooding-Events-Measured-by-FloodN/aq7i-eu5q/about_data
