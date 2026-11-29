@@ -5,12 +5,13 @@ dependencies:
   - python=3.11
   - geopandas
   - pandas
-  - polars
+  - polars<2
   - duckdb
   - pyarrow
   - matplotlib
   - seaborn
   - mapclassify
+  - scipy
   - requests
   - jupyter
   - fastexcel
