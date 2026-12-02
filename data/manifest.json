@@ -3,10 +3,10 @@
     {
       "dataset_id": "kb2e-tjy3",
       "name": "FloodNet: Sensor Deployment Metadata",
-      "data_updated": "2026-11-15",
+      "data_updated": "2026-12-01",
       "metadata_updated": null,
-      "view_count": 2504,
-      "download_count": 1807,
+      "view_count": 2706,
+      "download_count": 1891,
       "comment_count": 0,
       "average_rating": 0,
       "category": "Environment",
@@ -21,16 +21,16 @@
       "row_count": 496,
       "column_count": 16,
       "data_url": "https://data.cityofnewyork.us/resource/kb2e-tjy3.csv",
-      "downloaded_at": "2026-11-20",
-      "last_checked_at": "2026-11-20"
+      "downloaded_at": "2026-12-02",
+      "last_checked_at": "2026-12-02"
     },
     {
       "dataset_id": "aq7i-eu5q",
       "name": "FloodNet: Street Flooding Events Measured by FloodNet Sensors",
-      "data_updated": "2026-11-15",
+      "data_updated": "2026-12-01",
       "metadata_updated": null,
-      "view_count": 6005,
-      "download_count": 1963,
+      "view_count": 6537,
+      "download_count": 2046,
       "comment_count": 0,
       "average_rating": 0,
       "category": "Environment",
@@ -42,11 +42,11 @@
         "water"
       ],
       "update_frequency": "Every 2 weeks",
-      "row_count": 3611,
+      "row_count": 3714,
       "column_count": 13,
       "data_url": "https://data.cityofnewyork.us/resource/aq7i-eu5q.csv",
-      "downloaded_at": "2026-11-20",
-      "last_checked_at": "2026-11-20"
+      "downloaded_at": "2026-12-02",
+      "last_checked_at": "2026-12-02"
     }
   ]
 }
