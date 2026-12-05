@@ -22,10 +22,14 @@ From NYC Open Data:
 # 1. Introduction
 FloodNet NYC is a network of low-cost sensors that measure hyperlocal, street-level flooding across New York City in near real time. These tutorials walk through downloading, inspecting, and analyzing the two FloodNet datasets published on NYC Open Data, from a first look at the raw data through sensor rankings and detailed flood-event profiles. They are written for anyone interested in flooding in New York City, and no engineering background is assumed. The questions and methods are steered toward urban hydrology and stormwater engineering: where and when streets flood, how its timing points to rain or tide, and what the observations can and can't tell us about why.
 
+The project has two tracks. **Exploratory** notebooks analyze FloodNet's two datasets mostly on their own: what the data contain, where and when sensors flood, and what the observations can and can't show. **Engineering** notebooks (planned) will use the data and methods a hydrologist or stormwater engineer would: rainfall and tide records, terrain analysis, contributing areas. Neither comes first; each answers a different kind of question.
+
 ### Goals
 The goal of this project is to show how FloodNet's street-level observations can improve our understanding of urban flooding and support engineering investigations, while keeping the data and methods open to anyone who wants to use them. The FloodNet NYC program is one of my favorite programs in New York City, and I hope you find these tutorials helpful in advancing the study and analysis of flood risk.
 
 # 2. Tutorials
+**Exploratory notebooks.** Notebooks 00–09:
+
 - [00-download-data.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/00-download-data.ipynb): How to download the FloodNet NYC data from NYC Open Data.
 
 - [01-load-inspect.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/01-load-inspect.ipynb): Demonstrates how to inspect both the Sensor Metadata and Flood Events datasets.
@@ -46,7 +50,7 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 - [09-single-sensor.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/09-single-sensor.ipynb): An introduction to the data from one sensor, and a good place to start: it stands on its own and needs only notebook 00. Works for any non-tidal sensor: what its metadata says, including its height above the street's low point, what each column of an event means, how one event's depth readings produce its published numbers, every event over time by depth, the shape of each flood, and its basic statistics in one place: counts, rates, totals, a typical flood, events by year and month, and how its flood rate compares with other non-tidal sensors.
 
-**Planned: rainfall and tide notebooks.** These notebooks use only FloodNet's two datasets (plus borough boundaries for maps), so notebooks 05, 06 and 08 infer rain and tide from *when* sensors flooded, a stand-in for measuring them directly. Rain stations and tide gauges measure rain and tide themselves at nearby locations; FloodNet recommends NYS Mesonet / NYC Micronet 5-minute stations for rain and NOAA and USGS tide gauges for tides. They are a better basis for defining storms, matching floods to high tides and checking events against the conditions around them. Notebooks that use them are planned, and storms defined from rainfall would likely supersede the rain-episode grouping in notebooks 05 and 06.
+**Planned: engineering notebooks, starting with rainfall and tides.** Notebooks 00–09 use only FloodNet's two datasets (plus borough boundaries for maps), so notebooks 05, 06 and 08 infer rain and tide from *when* sensors flooded, a stand-in for measuring them directly. Rain stations and tide gauges measure rain and tide themselves at nearby locations; FloodNet recommends NYS Mesonet / NYC Micronet 5-minute stations for rain and NOAA and USGS tide gauges for tides. They are a better basis for defining storms, matching floods to high tides and checking events against the conditions around them. Notebooks that use them are planned, and storms defined from rainfall would give a measured alternative to the rain-episode grouping in notebooks 05 and 06.
 
 **Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–09 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs the rest. Both stop at the first notebook that fails.
 
@@ -57,7 +61,7 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 **Methods and data caveats.** Definitions, parameters, data caveats and time-zone handling are in [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md). Read it before building your own analysis on this data.
 
-**AI assistance.** I used Claude (Anthropic's Claude Code) to help write the code, notebooks and documentation in this repo. I reviewed the work and am responsible for it. The assistant's configuration files (`CLAUDE.md`, `.claude/`) are personal setup and aren't included. The one exception is [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md): the assistant's instructions load it directly, so the definitions and caveats you read there are the ones the AI worked under. If you analyze this data with an AI assistant, consider giving it METHODS.md too. The assistant also works under a project scope document (`PROJECT_SCOPE.md`) that sets the project's mission and the engineering questions it aims to address; it isn't published for now.
+**AI assistance.** I used Claude (Anthropic's Claude Code) to help write the code, notebooks and documentation in this repo. I reviewed the work and am responsible for it. The assistant's configuration files (`CLAUDE.md`, `.claude/`) are personal setup and aren't included. The one exception is [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md): the assistant's instructions load it directly, so the definitions and caveats you read there are the ones the AI worked under. If you analyze this data with an AI assistant, consider giving it METHODS.md too. The assistant also works under a project scope document (`PROJECT_SCOPE.md`) that sets out the project's two tracks and the engineering questions the Engineering track aims to address; it isn't published for now.
 
 # 4. FloodNet Resources
 
