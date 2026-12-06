@@ -10,7 +10,15 @@ attached to the dataset on NYC Open Data and saved in `data/`. Read it before
 drawing conclusions from the data.
 
 ## Approach
+
 These tutorials aim to teach good practice, not to show off technique.
+
+- **Use the simplest defensible method.** Teach the physical concept and
+  establish the observational evidence before introducing advanced analytical
+  methods. Additional complexity must serve the scientific or engineering
+  question. Simplify unnecessary analytical complexity, never scientific
+  correctness, methodological traceability, uncertainty or essential caveats.
+  A method documented here is not a requirement to use it in every analysis.
 - **The method can come from anywhere; the parameters cannot.** A purely
   statistical method is fine, but its assumptions, and how its results are
   read, must fit how flooding physically works and what these sensors can
