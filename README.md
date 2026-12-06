@@ -24,6 +24,8 @@ FloodNet NYC is a network of low-cost sensors that measure hyperlocal, street-le
 
 The project has two tracks. **Exploratory** notebooks analyze FloodNet's two datasets mostly on their own: what the data contain, where and when sensors flood, and what the observations can and can't show. **Engineering** notebooks (planned) will use the data and methods a hydrologist or stormwater engineer would: rainfall and tide records, terrain analysis, contributing areas. Neither comes first; each answers a different kind of question.
 
+Longer-term research ideas, none of them committed work, are collected in [docs/IMPOSSIBLE.md](docs/IMPOSSIBLE.md).
+
 ### Goals
 The goal of this project is to show how FloodNet's street-level observations can improve our understanding of urban flooding and support engineering investigations, while keeping the data and methods open to anyone who wants to use them. The FloodNet NYC program is one of my favorite programs in New York City, and I hope you find these tutorials helpful in advancing the study and analysis of flood risk.
 
