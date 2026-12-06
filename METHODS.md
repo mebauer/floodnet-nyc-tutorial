@@ -70,6 +70,36 @@ reading at the sensor can mean deeper water at the local low point (caveat 1).
 Flood and severe flood are nested, not exclusive: every severe flood is also a
 flood. For mutually exclusive bins, use < 4 in, 4 to < 12 in, and ≥ 12 in.
 
+### Outside data (Engineering notebooks 10–12)
+
+The Engineering notebooks bring in rain gauges and tide gauges. Their rules
+follow the same practice: each has a basis, and judgment calls are checked at
+another value in the notebook that uses them. Caveats 12–14 cover the data
+themselves.
+
+| Term | Rule | Basis | Where |
+|---|---|---|---|
+| Rain gauge for a sensor | The nearest of eight hourly gauges (five NYS Mesonet standard stations, and the ASOS stations at Central Park, LaGuardia and JFK) by straight-line distance | **Judgment call:** the nearest gauge is the usual default; notebook 10 estimates how well a gauge at that distance tracks rain at the sensor. See caveat 12 | `floodnet.nearest_gauge`; notebooks 10, 11 |
+| Hourly rainfall | Mesonet: clock-hour totals, labelled by the hour's end. ASOS: routine METAR `p01i`, which covers :51 to :51 and is assigned to the next clock hour, 9 minutes off the Mesonet's hours | Source conventions (NWS ASOS User's Guide; IEM HADS archive) | `floodnet.download_mesonet_hourly`, `floodnet.download_asos_hourly`; notebook 10 |
+| Rain event | A run of wet intervals at one gauge, separated from the next by at least 6 h without rain, totalling at least 0.1 in. Missing intervals count as dry when splitting and are counted per event | 6 h minimum interevent time (Driscoll et al. 1989); 0.1 in is the "measurable storm event" of the federal stormwater sampling rule (40 CFR 122.21(g)(7)(ii)). Notebook 10 prints event counts at 3 h and 12 h | `floodnet.rain_events`; notebooks 10, 11 |
+| Peak intensity | Largest rain total in a fixed 15- or 60-minute window aligned to the record's intervals, in in/hr. Hourly gauges give clock-hour maxima only | Fixed-interval maxima understate the true (sliding) maximum; the conventional factor for one clock hour is 1.13 on average (Hershfield 1961; Weiss 1964), but a single storm's ratio can be anywhere from 1 to above it. So where a storm is compared with a design value (NOAA Atlas 14 return periods, notebook 10), both the clock-hour value and the value × 1.13 are shown, as a range | notebooks 10, 11 |
+| Usable one-minute event | A rain event in the LaGuardia or JFK 5-minute record is used only if its total is within 25 % of the same gauge's hourly reports over the same hours, at least 95 % of its minutes were reported, and none of those hourly reports is missing. A 5-minute interval ending at t falls in the METAR hour labelled trunc(t + 5 min) + 1 h | **Judgment call:** the one-minute record has gaps and, at times, spurious rain (notebook 10 Appendix A2); the hourly reports from the same gauge are the reference. Notebook 11 Appendix B5 prints how many events pass | `floodnet.check_one_minute_events`; notebook 11 |
+| Mesonet cleaning | Values below 0 or of 393 or more are missing-data codes and are dropped; each station's switch from millimetres to inches (late 2024) is the date that best fits its daily totals against the nearest ASOS gauge, using days with at least 0.2 in at that gauge (**judgment call:** enough rain for a ratio to mean something; notebook 10 suggests trying 0.5 in); rain reported inside the window where the unit can't be determined is set to missing | Physical bounds (rain is not negative; the world-record hourly rainfall is about 305 mm). The two units differ 25-fold, far more than daily rain differs between gauges a few kilometres apart | notebook 10 section 3 |
+| Antecedent rain | Rain at the event's gauge in the 72 h before the event starts | **Judgment call:** a simple index of how wet the ground and drainage system were; 72 h is the dry period the federal sampling rule requires before a storm (40 CFR 122.21(g)(7)(ii)) | notebook 11 |
+| Inter-gauge correlation | Pearson correlation of hourly totals between two gauges, over hours when at least one recorded rain and both reported; fitted as ρ(d) = ρ₀ exp(−d/d₀), separately for May–September and October–April | Standard description of rainfall spatial dependence (Habib et al. 2001; Ciach & Krajewski 2006). Notebook 10 Appendix A4 repeats it with Spearman (rank) correlation and by network; only one pair of gauges is closer than about 5 km, so the curve's shape at short distances is assumed | notebook 10 |
+| Complete gauge day | A day counts in a gauge-to-gauge comparison of daily totals only if both gauges reported at least 23 of its 24 hours | **Judgment call:** a missing hour or two can't hide much of a day's rain; more would bias the comparison low | notebook 10 section 4 |
+| Watching a rain event | A sensor counts as watching a rain event if it was installed before the event and not removed before it ended | Sensor metadata; assumes continuous operation (caveat 6), which dilutes effects toward none. **Judgment call:** notebook 11 Appendix B2 also fits counting only events between each sensor's first and last recorded event, which leans the other way (it keeps sites that do flood); conclusions rest on what both agree on | notebook 11 |
+| Rain–flood match | A flood belongs to a rain event at the sensor's gauge if it starts between 1 h before the event starts and 3 h after it ends | **Judgment call:** the 1 h lead allows for rain reaching the sensor before the gauge; 3 h allows for slow-draining sites. Notebook 11 prints the match rate with (0 h, 1 h) and (2 h, 6 h) windows | notebook 11 |
+| Delay after the burst | For one worked storm: time from the middle of the wettest 15 minutes at a one-minute gauge to each nearby sensor's flood peak (deepest profile reading) | Descriptive timing for one storm; no network-wide timing statistic is drawn, because few storms have one-minute rain near enough sensors | notebook 11 section 1 |
+| Tide gauge for a sensor | The nearest of six tide gauges with a NAVD88 tie (NOAA: The Battery, Kings Point, Sandy Hook; USGS: Jamaica Bay at Inwood, Rockaway Inlet, East Rockaway Inlet) by straight-line distance | **Judgment call:** distance ignores channels and inlets; notebook 12 prints each assignment and its distance and checks it against the timing of flood peaks relative to high water. NOAA's Bergen Point gauge (Kill Van Kull) has no published NAVD88 tie and is left out. See caveat 14 | `floodnet.nearest_gauge`; notebook 12 |
+| High water | The highest 6-minute reading in each period the water is above its tidal-day (24.84 h) running mean; peaks less than 6.2 h apart merged, keeping the higher | Half the M2 period (as in "Separate tidal rise"); the running mean removes the tide but keeps surge. Notebook 12 compares these with NOAA's own high/low product | `floodnet.high_waters`; notebook 12 |
+| Gauge tracks site | A tidal sensor's gauge counts as tracking it if the interquartile range of its flood-peak offsets (flood peak minus the nearest gauge high water) is at most 2.07 h, a sixth of the M2 period, over at least 3 floods. Sensors that fail are left out of the flood-level comparisons | **Judgment call:** a gauge that represents a site should give it a consistent lag. Notebook 12 Appendix C2 prints the count at 1 h and 3 h | notebook 12 section 2 |
+| Same spot | Two sensors within 100 m of each other are treated as the same street location, e.g. a replacement sensor (caveat 9) | **Judgment call:** a street block's length; used only to show other sensors at a worked example's spot and to compare nearby sensors' flood levels, not to merge records | notebook 12 section 2, Appendix C4 |
+| Flooded high water | A gauge high water when the sensor recorded an event (or, for the flood level, a flood ≥ 4 in) overlapping the window from 3.1 h before to 3.1 h after it | 3.1 h is a quarter of the M2 period, so successive windows don't overlap. An event spanning several tides credits each one (caveat 3) | notebook 12 |
+| Dry high water | A high water with no rain (< 0.01 in) at the sensor's rain gauge from 6 h before to 3.1 h after it | **Judgment call:** 6 h matches the rain-event gap; separates tide-only flooding from flooding where rain may have added water. 0.01 in is the gauges' resolution | notebook 12 |
+| Site flood level | The gauge high-water level at which a logistic fit of flooded against level gives a 50 % chance of flooding, per tidal sensor, dry high waters only, fitted for sensors with ≥ 3 flooded high waters. 95 % interval from a block bootstrap: whole lunar months of high waters resampled 1,000 times; the share of resamples that separate perfectly (no finite fit) is reported, not dropped. The interval is shown as "not estimable" when more than 10 % of resamples separate or fewer than 10 flooded dry high waters support the fit | **Judgment call:** a dose–response fit; 50 % marks the level above which flooding is more likely than not. Minimum of 3 as in "Minimum floods". Lunar-month blocks keep successive tides and multi-tide events together. The interval doesn't include differences between sensors at one site; notebook 12 Appendix C4 shows them and labels the all-sites table provisional. Biased by sensor downtime (caveat 6), checked in Appendix C5. **Judgment call:** the 10 % and 10-flood limits keep a near-step fit, or one resting on a handful of tides, from showing a falsely narrow range | `floodnet.flood_level`; notebook 12 |
+| NOAA minor flood threshold | 0.04 × great diurnal range + 0.50 m above MHHW at the gauge | Sweet et al. (2018), NOAA's nationally consistent high-tide-flooding threshold. NOAA gauges: NOAA's published value (from its 1983–2001 epoch datums). USGS gauges have no published datums, so the formula is applied to their 2020–2026 record and labelled so; that version sits higher by the sea-level rise since the epoch, which overstates how far below it a site floods | notebook 12 section 4 |
+
 ## FloodNet data caveats
 
 ### What the sensors can see
@@ -208,6 +238,36 @@ flood. For mutually exclusive bins, use < 4 in, 4 to < 12 in, and ≥ 12 in.
     is a common first approximation. Any mapped extent is an estimate, not an
     observation, and is worth labeling that way.
 
+### Outside data (Engineering notebooks 10–12)
+12. **A rain gauge measures a point, often kilometres from the sensor.**
+    Summer convective storms vary over a few kilometres, so the nearest
+    gauge can miss a downpour at the sensor or record one that missed it.
+    Notebook 10 measures how quickly agreement between gauges falls with
+    distance. A flood with no rain at its gauge is not evidence that rain
+    didn't cause it, and a rain event with no flood is not evidence that the
+    site coped (caveat 6 also applies).
+13. **Rain records have their own errors.** Gauges catch less rain in wind,
+    and the shortfall grows with intensity and exposure. The NYS Mesonet's
+    hourly totals used here are its real-time transmissions, not its
+    quality-controlled archive (available on request), and they need cleaning
+    before use: the feed carries missing-data codes that look like rain, and
+    it switched from millimetres to inches in late 2024 with nothing in the
+    data to mark it (notebook 10, "Mesonet cleaning"). ASOS one-minute
+    records have gaps and occasional spurious rain, and METAR hours are
+    offset 9 minutes from clock hours. Hourly totals can't resolve the
+    15-minute bursts that often drive street flooding; only LaGuardia and JFK
+    have open one-minute records. Notebook 10 checks the gauges against one
+    another.
+14. **A tide gauge measures water level at the gauge, not at the street.**
+    High water at a street sensor differs in time and height from the gauge
+    with distance, channel shape, wind and local drainage: water reaches
+    streets through storm drains, tide gates and low bulkheads, which no
+    gauge records. Gauge levels are in feet above NAVD88; NOAA's "verified"
+    and USGS's "approved" data are reviewed, the most recent months are
+    preliminary or provisional and can change. FloodNet's depths are above
+    the street, not above a datum, so a site's flood level is a gauge reading,
+    not a water level on the street.
+
 ## Time zones
 Flood start and end times are published in UTC (the data dictionary labels them
 GMT), with no offset in the values. The notebooks keep these UTC columns and add
@@ -242,6 +302,37 @@ zone. Sensor install and removal dates are calendar dates and are not converted.
 - Wilson, E. B. (1927). Probable inference, the law of succession, and
   statistical inference. *Journal of the American Statistical Association*,
   22(158), 209–212. <https://doi.org/10.2307/2276774>
+
+References for the Engineering notebooks (10–12):
+- Brotzge, J. A., et al. (2020). A technical overview of the New York State
+  Mesonet standard network. *Journal of Atmospheric and Oceanic Technology*,
+  37(10), 1827–1845. <https://doi.org/10.1175/JTECH-D-19-0220.1>
+- Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2011). Robust inference
+  with multiway clustering. *Journal of Business & Economic Statistics*,
+  29(2), 238–249. <https://doi.org/10.1198/jbes.2010.07136>
+- Ciach, G. J., & Krajewski, W. F. (2006). Analysis and modeling of spatial
+  correlation structure in small-scale rainfall in Central Oklahoma.
+  *Advances in Water Resources*, 29(10), 1450–1463.
+  <https://doi.org/10.1016/j.advwatres.2005.11.003>
+- Habib, E., Krajewski, W. F., & Ciach, G. J. (2001). Estimation of rainfall
+  interstation correlation. *Journal of Hydrometeorology*, 2(6), 621–629.
+  <https://doi.org/10.1175/1525-7541(2001)002%3C0621:EORIC%3E2.0.CO;2>
+- Hershfield, D. M. (1961). *Rainfall Frequency Atlas of the United States*
+  (Technical Paper No. 40). U.S. Weather Bureau. (Source, with Weiss 1964, of
+  the 1.13 clock-hour factor.)
+- NOAA National Weather Service (1998). *Automated Surface Observing System
+  (ASOS) User's Guide.*
+- Perica, S., et al. (2015). *NOAA Atlas 14, Volume 10, Version 3:
+  Precipitation-Frequency Atlas of the United States, Northeastern States.*
+  NOAA National Weather Service. <https://hdsc.nws.noaa.gov/pfds/>
+- Sweet, W. V., Dusek, G., Obeysekera, J., & Marra, J. J. (2018). *Patterns
+  and Projections of High Tide Flooding Along the U.S. Coastline Using a
+  Common Impact Threshold.* NOAA Technical Report NOS CO-OPS 086.
+- Weiss, L. L. (1964). Ratio of true to fixed-interval maximum rainfall.
+  *Journal of the Hydraulics Division, ASCE*, 90(HY1), 77–82.
+- Code of Federal Regulations, 40 CFR 122.21(g)(7)(ii): storm-event sampling
+  requirements (storm events greater than 0.1 inch, at least 72 hours after
+  the previous measurable event).
 
 **Citing the data.** FloodNet asks that publications list the project as
 "FloodNet (New York University and The City University of New York)" and cite

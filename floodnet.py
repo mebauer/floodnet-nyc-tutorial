@@ -4,12 +4,18 @@ This module is organized into sections that map cleanly onto a future package
 split, so breaking it apart later is mostly a matter of moving each section
 into its own module:
 
-    Constants   ->  constants.py   (COLORBLIND_PALETTE, NYC_TZ, EVENT_KEY)
+    Constants   ->  constants.py   (COLORBLIND_PALETTE, NYC_TZ, EVENT_KEY,
+                                    RAIN_GAUGES, TIDE_GAUGES)
     Data I/O    ->  data.py        (download_*, dataset_*, update_event_log,
-                                    latest_new_events, previous_cutoff)
+                                    latest_new_events, previous_cutoff,
+                                    load_tide_products)
     Analysis    ->  analysis.py    (to_local_time, time_to_threshold,
                                     storm_events, build_rain_episodes,
-                                    days_deployed)
+                                    days_deployed, distance_km, nearest_gauge,
+                                    rain_events, high_waters, window_totals,
+                                    match_rain_events, check_one_minute_events,
+                                    flag_high_waters, flood_level,
+                                    wilson_interval)
     Plotting    ->  plotting.py    (plot_*)
 
 Note that `plot_ranked_sensors` operates on geopandas `GeoDataFrame` objects
@@ -18,8 +24,10 @@ module still imports in environments where geopandas is not installed.
 """
 
 import ast
+import io
 import json
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -52,6 +60,39 @@ NYC_TZ = "America/New_York"
 
 # Flood events have no ID column; these columns together identify an event.
 EVENT_KEY = ["sensor_id", "flood_start_time"]
+
+# Mean synodic month and new-moon epoch (METHODS.md, "Moon phase"), used to
+# group high waters into lunar months for the block bootstrap.
+SYNODIC_DAYS = 29.530589
+NEW_MOON_EPOCH = datetime(2000, 1, 6, 14, 20, tzinfo=timezone.utc)
+
+# Rain gauges used by the Engineering notebooks (METHODS.md, "Rain gauge for a
+# sensor"). Coordinates from the Iowa Environmental Mesonet station tables.
+RAIN_GAUGES = [
+    # (station id, name, network, latitude, longitude)
+    ("NYSMBRON", "Bronx (NYS Mesonet)", "NYSM", 40.87248, -73.89352),
+    ("NYSMBKLN", "Brooklyn (NYS Mesonet)", "NYSM", 40.63176, -73.95368),
+    ("NYSMMANH", "Manhattan (NYS Mesonet)", "NYSM", 40.76754, -73.96448),
+    ("NYSMQUEE", "Queens (NYS Mesonet)", "NYSM", 40.73434, -73.81586),
+    ("NYSMSTAT", "Staten Island (NYS Mesonet)", "NYSM", 40.60401, -74.14850),
+    ("NYC", "Central Park (ASOS)", "ASOS", 40.77900, -73.96925),
+    ("LGA", "LaGuardia Airport (ASOS)", "ASOS", 40.77945, -73.88028),
+    ("JFK", "JFK Airport (ASOS)", "ASOS", 40.63861, -73.76222),
+]
+
+# Tide gauges used by the Engineering notebooks (METHODS.md, "Tide gauge for a
+# sensor"). All report 6-minute water level in feet above NAVD88. NOAA's Bergen
+# Point gauge (Kill Van Kull) is left out: it has no published NAVD88 tie.
+TIDE_GAUGES = [
+    # (station id, name, agency, latitude, longitude)
+    ("8518750", "The Battery", "NOAA", 40.70056, -74.01417),
+    ("8516945", "Kings Point", "NOAA", 40.81028, -73.76500),
+    ("8531680", "Sandy Hook", "NOAA", 40.46694, -74.00944),
+    ("01311850", "Jamaica Bay at Inwood", "USGS", 40.61747, -73.75764),
+    ("01311875", "Rockaway Inlet near Floyd Bennett Field", "USGS",
+     40.57419, -73.88550),
+    ("01311145", "East Rockaway Inlet at Atlantic Beach", "USGS", 40.59297, -73.73736),
+]
 
 
 # ===========================================================================
@@ -438,6 +479,451 @@ def previous_cutoff(
     # The CSV holds UTC values with no offset (METHODS.md, "Time zones"), so
     # attach UTC rather than converting.
     return cutoff.replace(tzinfo=timezone.utc)
+
+
+# --- Outside data for the Engineering notebooks (rain, tide)
+
+IEM_URL = "https://mesonet.agron.iastate.edu/cgi-bin/request"
+
+
+def _get(url, params, tries=5, pause=2.0, timeout=90):
+    """Return a successful response, retrying on rate limits and server errors."""
+    for attempt in range(tries):
+        try:
+            response = requests.get(url, params=params, timeout=timeout)
+        except requests.RequestException:
+            response = None
+        throttled = response is not None and "Too many requests" in response.text[:200]
+        if response is not None and response.ok and not throttled:
+            return response
+        # The Iowa Environmental Mesonet asks for one request at a time and
+        # answers bursts with "Too many requests", so back off and retry.
+        time.sleep(pause * (attempt + 1) * 2)
+    status = response.status_code if response is not None else "no response"
+    raise RuntimeError(f"Request failed after {tries} tries ({status}): {url}")
+
+
+def _year_chunks(start, end, days=366):
+    """Yield (start, end) UTC datetimes covering [start, end) in pieces."""
+    t = start
+    while t < end:
+        yield t, min(t + timedelta(days=days), end)
+        t = t + timedelta(days=days)
+
+
+def download_mesonet_hourly(station_ids, start, end):
+    """Return hourly rainfall at NYS Mesonet stations from the IEM HADS archive.
+
+    The New York State Mesonet's quality-controlled archive is available only
+    on request. Its real-time hourly totals are relayed through NOAA's
+    Hydrometeorological Automated Data System (HADS) and archived by the Iowa
+    Environmental Mesonet (IEM), which is what this reads. These values have
+    not been through the Mesonet's own QC (METHODS.md caveat 13).
+
+    Values are returned **as transmitted**, because the feed is not consistent:
+    hourly totals (SHEF code `PPH...`) arrive in millimetres until late 2024
+    and in inches after (no code marks the change), and missing-data codes
+    such as 9999 and +/-393.66 (9999 mm in inches) appear as if they were
+    rain. Notebook 10 removes the codes and finds each station's unit change
+    before any analysis. The timestamp is the end of the hour, in UTC.
+
+    `station_ids` (list of str) are IEM ids such as "NYSMBKLN"; `start` and
+    `end` (timezone-aware UTC datetimes) bound the request.
+
+    Returns `station`, `time_utc` (hour ending, UTC) and `precip_raw`. Hours
+    the station didn't report are absent, not zero.
+    """
+    frames = []
+    # The archive takes several stations only for up to 365 days, so ask for
+    # one station and one year at a time.
+    chunks = [(s, t0, t1) for s in station_ids for t0, t1 in _year_chunks(start, end)]
+    for station, t0, t1 in chunks:
+        params = {
+            "stations": station,
+            "sts": t0.strftime("%Y-%m-%dT%H:%MZ"),
+            "ets": t1.strftime("%Y-%m-%dT%H:%MZ"),
+            "what": "txt",
+            "delim": "comma",
+        }
+        text = _get(f"{IEM_URL}/hads.py", params).text
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        pph = [c for c in df.columns if c.startswith("PPH")]
+        if df.height == 0 or not pph:
+            continue
+        frames.append(
+            df.select(
+                pl.col("station"),
+                pl.col("utc_valid")
+                .str.to_datetime("%Y-%m-%d %H:%M:%S", time_zone="UTC")
+                .alias("time_utc"),
+                # Several PPH codes can appear; take the first one reported.
+                pl.coalesce([pl.col(c).cast(pl.Float64, strict=False) for c in pph])
+                .alias("precip_raw"),
+            )
+        )
+        time.sleep(1)
+    return (
+        pl.concat(frames)
+        .drop_nulls("precip_raw")
+        .unique(["station", "time_utc"], keep="first")
+        .sort("station", "time_utc")
+    )
+
+
+def download_asos_hourly(station, start, end):
+    """Return hourly rainfall from routine METAR reports of one ASOS station.
+
+    Routine METARs are issued near :51 past each hour, and `p01i` is the
+    rainfall since the previous routine report, in inches. Each report is
+    assigned to the next clock hour, so "hour ending 14:00" covers 12:51-13:51
+    UTC: a 9-minute offset from the Mesonet's clock hours (METHODS.md, "Hourly
+    rainfall"). Trace amounts become 0.
+
+    `station` (str) is the IEM id ("NYC", "LGA", "JFK"); `start` and `end`
+    (timezone-aware UTC datetimes) bound the request.
+
+    Returns `station`, `time_utc` (hour ending, UTC), `report_time_utc` and
+    `precip_in`.
+    """
+    frames = []
+    for t0, t1 in _year_chunks(start, end):
+        params = {
+            "station": station, "data": "p01i", "tz": "Etc/UTC",
+            "format": "onlycomma", "missing": "M", "trace": "0.0001",
+            "report_type": "3",  # routine hourly reports only
+            "year1": t0.year, "month1": t0.month, "day1": t0.day,
+            "year2": t1.year, "month2": t1.month, "day2": t1.day,
+        }
+        text = _get(f"{IEM_URL}/asos.py", params).text
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        if df.height:
+            frames.append(df)
+        time.sleep(1)
+    df = pl.concat(frames).with_columns(
+        pl.col("valid").str.to_datetime("%Y-%m-%d %H:%M", time_zone="UTC")
+        .alias("report_time_utc"),
+        pl.col("p01i").cast(pl.Float64, strict=False).alias("precip_in"),
+    )
+    return (
+        df.filter(pl.col("report_time_utc").is_between(start, end, closed="left"))
+        .drop_nulls("precip_in")
+        .with_columns(
+            # Trace (coded 0.0001) counts as no measurable rain.
+            pl.when(pl.col("precip_in") < 0.005).then(0.0)
+            .otherwise(pl.col("precip_in"))
+            .alias("precip_in"),
+            pl.col("report_time_utc").dt.truncate("1h").dt.offset_by("1h")
+            .alias("time_utc"),
+        )
+        .unique(["station", "time_utc"], keep="last")
+        .select("station", "time_utc", "report_time_utc", "precip_in")
+        .sort("time_utc")
+    )
+
+
+def download_asos_1min(station, start, end, every="5m"):
+    """Return one-minute ASOS rainfall summed to `every` intervals.
+
+    Reads NCEI's one-minute ASOS data (DSI 6405/6406) through the IEM. Each
+    value is the rain in that minute, in inches. Minutes that were not
+    reported are absent, so `minutes_reported` says how complete each interval
+    is.
+
+    `station` (str) is the IEM id ("LGA", "JFK"); `start` and `end`
+    (timezone-aware UTC datetimes) bound the request; `every` (str, a Polars
+    duration) is the output interval, labelled by its end.
+
+    Returns `station`, `time_utc` (interval ending, UTC), `precip_in` and
+    `minutes_reported`.
+    """
+    frames = []
+    for t0, t1 in _year_chunks(start, end, days=31):
+        params = {
+            "station": station, "vars": "precip", "sample": "1min",
+            "what": "download", "tz": "UTC",
+            "sts": t0.strftime("%Y-%m-%dT%H:%MZ"),
+            "ets": t1.strftime("%Y-%m-%dT%H:%MZ"),
+        }
+        text = _get(f"{IEM_URL}/asos1min.py", params).text
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        if df.height:
+            frames.append(df)
+        time.sleep(1)
+    minutes = (
+        pl.concat(frames)
+        .select(
+            pl.col("valid(UTC)").str.to_datetime("%Y-%m-%d %H:%M", time_zone="UTC")
+            .alias("minute_utc"),
+            pl.col("precip").cast(pl.Float64, strict=False).alias("precip_in"),
+        )
+        .drop_nulls()
+        .unique("minute_utc")
+        .sort("minute_utc")
+    )
+    # A minute's rain fell during the minute before its timestamp, so label each
+    # interval by its end ("right" closed and labelled).
+    return (
+        minutes.group_by_dynamic(
+            "minute_utc", every=every, closed="right", label="right"
+        )
+        .agg(
+            pl.col("precip_in").sum(),
+            pl.len().alias("minutes_reported"),
+        )
+        .rename({"minute_utc": "time_utc"})
+        .with_columns(pl.lit(station).alias("station"))
+        .select("station", "time_utc", "precip_in", "minutes_reported")
+    )
+
+
+def download_coops(station, start, end, product="water_level", datum="NAVD"):
+    """Return a NOAA CO-OPS 6-minute water-level or tide-prediction series.
+
+    `station` (str) is the CO-OPS id; `start` and `end` (timezone-aware UTC
+    datetimes) bound the request; `product` is "water_level" (observed;
+    verified where NOAA has reviewed it, preliminary otherwise) or
+    "predictions" (astronomical tide); `datum` is the vertical datum, NAVD88 by
+    default so gauges and ground elevations share one reference.
+
+    Returns `station`, `time_utc` and `level_ft`, plus `quality` ("v" verified,
+    "p" preliminary) for observations.
+    """
+    frames = []
+    for t0, t1 in _year_chunks(start, end, days=31):
+        params = {
+            "product": product, "application": "floodnet_tutorial",
+            "begin_date": t0.strftime("%Y%m%d %H:%M"),
+            "end_date": (t1 - timedelta(minutes=6)).strftime("%Y%m%d %H:%M"),
+            "datum": datum, "station": station, "time_zone": "gmt",
+            "units": "english", "format": "csv",
+        }
+        if product == "predictions":
+            params["interval"] = "6"
+        url = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+        text = _get(url, params).text
+        if text.lstrip().startswith("Error") or "Date Time" not in text[:50]:
+            continue
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        df = df.rename({c: c.strip() for c in df.columns})
+        frames.append(df)
+    df = pl.concat(frames, how="diagonal")
+    value_col = "Water Level" if product == "water_level" else "Prediction"
+    out = df.select(
+        pl.lit(station).alias("station"),
+        pl.col("Date Time").str.strip_chars()
+        .str.to_datetime("%Y-%m-%d %H:%M", time_zone="UTC").alias("time_utc"),
+        pl.col(value_col).str.strip_chars().cast(pl.Float64, strict=False)
+        .alias("level_ft"),
+        *(
+            [pl.col("Quality").str.strip_chars().alias("quality")]
+            if "Quality" in df.columns else []
+        ),
+    )
+    return out.drop_nulls("level_ft").unique(["time_utc"]).sort("time_utc")
+
+
+def download_usgs_water_level(site, start, end):
+    """Return a USGS 6-minute tidal water-level series in feet above NAVD88.
+
+    Reads parameter 62620 (estuary or ocean water surface elevation above
+    NAVD88) from the USGS Water Data OGC API, which replaced the retired NWIS
+    web services. `approval_status` is "Approved" or "Provisional"; USGS
+    revises provisional data.
+
+    `site` (str) is the USGS site number; `start` and `end` (timezone-aware UTC
+    datetimes) bound the request.
+
+    Returns `station`, `time_utc`, `level_ft` and `quality` ("v" for approved,
+    "p" for provisional, matching `download_coops`).
+    """
+    frames = []
+    for t0, t1 in _year_chunks(start, end, days=180):
+        params = {
+            "monitoring_location_id": f"USGS-{site}", "parameter_code": "62620",
+            "time": f"{t0:%Y-%m-%dT%H:%M:%SZ}/{t1:%Y-%m-%dT%H:%M:%SZ}",
+            "f": "csv", "limit": 50000, "skipGeometry": "true",
+            "properties": "time,value,approval_status,statistic_id",
+        }
+        text = _get(
+            "https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items",
+            params,
+        ).text
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        if df.height:
+            frames.append(df)
+        time.sleep(0.5)
+    df = pl.concat(frames, how="diagonal")
+    if "statistic_id" in df.columns:
+        # Keep instantaneous values (statistic 00011), not daily summaries.
+        df = df.filter(pl.col("statistic_id") == "00011")
+    return (
+        df.select(
+            pl.lit(site).alias("station"),
+            pl.col("time").str.replace(r"\+00:00$", "")
+            .str.to_datetime("%Y-%m-%d %H:%M:%S", time_zone="UTC").alias("time_utc"),
+            pl.col("value").cast(pl.Float64, strict=False).alias("level_ft"),
+            pl.when(pl.col("approval_status") == "Approved").then(pl.lit("v"))
+            .otherwise(pl.lit("p")).alias("quality"),
+        )
+        .drop_nulls("level_ft")
+        .unique(["time_utc"])
+        .sort("time_utc")
+    )
+
+
+def load_tide_products(
+    data_cutoff,
+    record_start=datetime(2020, 10, 1, tzinfo=timezone.utc),
+    tide_dir="data/tides",
+    cache_dir="data/cache/tides",
+):
+    """Return the tide products notebook 12 uses, rebuilding them only when stale.
+
+    The products are derived from each gauge's 6-minute record in
+    `TIDE_GAUGES` and saved in `tide_dir` (committed): hourly readings (the
+    reading on each hour, with its quality flag), high waters, low waters,
+    and, for NOAA gauges, hourly and high-water astronomical predictions.
+    They are rebuilt only when the saved hourly record ends before
+    `data_cutoff` (a timezone-aware UTC datetime, FloodNet's data cutoff), so
+    a re-run without a FloodNet refresh needs no network. The raw 6-minute
+    series are large and stay in `cache_dir` (git-ignored); they are
+    downloaded only if missing or short of the cutoff.
+
+    High and low waters follow `high_waters` (METHODS.md, "High water"); low
+    waters are the high waters of the inverted series.
+
+    Returns (products, rebuilt): a dict of Polars DataFrames keyed
+    "hourly", "high-waters", "low-waters", "predicted-hourly" and
+    "predicted-high-waters", each clipped to the cutoff, and whether they
+    were rebuilt on this call.
+    """
+    tide_dir, cache_dir = Path(tide_dir), Path(cache_dir)
+    names = ["hourly", "high-waters", "low-waters", "predicted-hourly",
+             "predicted-high-waters"]
+    paths = {name: tide_dir / f"{name}.parquet" for name in names}
+    rebuilt = not (
+        all(p.exists() for p in paths.values())
+        and pl.read_parquet(paths["hourly"])["time_utc"].max() >= data_cutoff
+    )
+    if rebuilt:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        tide_dir.mkdir(parents=True, exist_ok=True)
+        end = (data_cutoff + timedelta(days=2)).replace(hour=0, minute=0, second=0)
+
+        def series(gauge_id, agency, product):
+            suffix = "" if product == "water_level" else "-pred"
+            path = cache_dir / f"{gauge_id}{suffix}.parquet"
+            if path.exists() and pl.read_parquet(path)["time_utc"].max() >= data_cutoff:
+                return pl.read_parquet(path)
+            if agency == "NOAA":
+                df = download_coops(gauge_id, record_start, end, product=product)
+            else:
+                df = download_usgs_water_level(gauge_id, record_start, end)
+            df.write_parquet(path)
+            return df
+
+        levels = pl.concat([series(g[0], g[2], "water_level") for g in TIDE_GAUGES])
+        predictions = pl.concat([
+            series(g[0], g[2], "predictions") for g in TIDE_GAUGES if g[2] == "NOAA"
+        ])
+        on_the_hour = pl.col("time_utc").dt.minute() == 0
+        high_waters(levels).write_parquet(paths["high-waters"])
+        (
+            high_waters(levels.with_columns(-pl.col("level_ft")))
+            .with_columns(-pl.col("level_ft"))
+            .write_parquet(paths["low-waters"])
+        )
+        levels.filter(on_the_hour).write_parquet(paths["hourly"])
+        predictions.filter(on_the_hour).write_parquet(paths["predicted-hourly"])
+        high_waters(predictions).write_parquet(paths["predicted-high-waters"])
+
+        # Record when the records were retrieved (UTC), for the data
+        # availability note.
+        (tide_dir / "retrieved.json").write_text(json.dumps(
+            {"tide_records_retrieved_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d")}))
+
+    # Keep only the overlap with FloodNet's record, and say what is dropped.
+    products = {}
+    for name, path in paths.items():
+        df = pl.read_parquet(path)
+        products[name] = df.filter(pl.col("time_utc") <= data_cutoff)
+        print(f"{name}: {df.height:,} rows; after the data cutoff, dropped: "
+              f"{df.height - products[name].height:,}")
+    return products, rebuilt
+
+
+def load_noaa_reference(data_cutoff, refresh, tide_dir="data/tides",
+                        record_start=datetime(2020, 10, 1, tzinfo=timezone.utc)):
+    """Return NOAA's reference values for its gauges, fetching any that are missing.
+
+    Three small tables from NOAA CO-OPS, saved in `tide_dir` as CSV:
+    "noaa-datums" (published tidal datums, 1983-2001 epoch, converted to feet
+    above NAVD88: MHHW and the great diurnal range), "noaa-monthly-means"
+    (NOAA's monthly MHHW in NAVD88 from `record_start` to `data_cutoff`), and
+    "noaa-high-low-2024-01" (NOAA's published high and low waters for January
+    2024, the month used to check `high_waters`). Datums and the January
+    2024 table are fixed, so they are fetched once; the monthly means are
+    fetched again when `refresh` is true (after a FloodNet refresh).
+
+    Returns a dict of Polars DataFrames keyed by those names.
+    """
+    tide_dir = Path(tide_dir)
+    tide_dir.mkdir(parents=True, exist_ok=True)
+    noaa = [g for g in TIDE_GAUGES if g[2] == "NOAA"]
+    api = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+
+    def table(text):
+        df = pl.read_csv(io.StringIO(text), infer_schema_length=0)
+        return df.rename({c: c.strip() for c in df.columns})
+
+    path = tide_dir / "noaa-datums.csv"
+    if not path.exists():
+        rows = []
+        for g in noaa:
+            url = ("https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/"
+                   f"stations/{g[0]}/datums.json")
+            d = _get(url, {}).json()
+            v = {x["name"]: x["value"] for x in d["datums"]}
+            # Datums are relative to station datum; subtract NAVD88 to express
+            # them in NAVD88.
+            rows.append({"station": g[0], "epoch": d["epoch"],
+                         "mhhw_noaa": v["MHHW"] - v["NAVD88"], "gt_noaa": v["GT"]})
+        pl.DataFrame(rows).write_csv(path)
+
+    path = tide_dir / "noaa-monthly-means.csv"
+    if refresh or not path.exists():
+        frames = []
+        for g in noaa:
+            df = table(_get(api, {
+                "product": "monthly_mean", "begin_date": f"{record_start:%Y%m%d}",
+                "end_date": f"{data_cutoff:%Y%m%d}", "datum": "NAVD", "station": g[0],
+                "time_zone": "gmt", "units": "english", "format": "csv",
+                "application": "floodnet_tutorial"}).text)
+            frames.append(df.select(
+                pl.lit(g[0]).alias("station"), pl.col("Year").cast(pl.Int32),
+                pl.col("Month").cast(pl.Int32), pl.col("MHHW").cast(pl.Float64)))
+        pl.concat(frames).write_csv(path)
+
+    path = tide_dir / "noaa-high-low-2024-01.csv"
+    if not path.exists():
+        frames = []
+        for g in noaa:
+            df = table(_get(api, {
+                "product": "high_low", "begin_date": "20240101", "end_date": "20240131",
+                "datum": "NAVD", "station": g[0], "time_zone": "gmt", "units": "english",
+                "format": "csv", "application": "floodnet_tutorial"}).text)
+            frames.append(df.select(pl.lit(g[0]).alias("station"), "Date Time",
+                                    "Water Level", "TY"))
+        pl.concat(frames).write_csv(path)
+
+    return {
+        "noaa-datums": pl.read_csv(tide_dir / "noaa-datums.csv",
+                                   schema_overrides={"station": pl.String}),
+        "noaa-monthly-means": pl.read_csv(tide_dir / "noaa-monthly-means.csv",
+                                          schema_overrides={"station": pl.String}),
+        "noaa-high-low-2024-01": pl.read_csv(tide_dir / "noaa-high-low-2024-01.csv",
+                                             infer_schema_length=0),
+    }
 
 
 # ===========================================================================
@@ -962,6 +1448,502 @@ def days_deployed(
         .dt.total_days()
         .alias("days_deployed"),
     )
+
+
+def distance_km(lat1, lon1, lat2, lon2):
+    """Return great-circle distance in km (haversine, spherical Earth, R = 6371 km)."""
+    lat1, lon1, lat2, lon2 = map(np.radians, (lat1, lon1, lat2, lon2))
+    a = (
+        np.sin((lat2 - lat1) / 2) ** 2
+        + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 2 * 6371.0 * np.arcsin(np.sqrt(a))
+
+
+def nearest_gauge(sensors, gauges, id_col="sensor_id"):
+    """Return the nearest gauge to each sensor by straight-line distance.
+
+    `sensors` has `id_col`, `latitude` and `longitude`; pandas is accepted.
+    `gauges` is a list of (id, name, network or agency, latitude, longitude)
+    tuples such as `RAIN_GAUGES` or `TIDE_GAUGES`.
+
+    Straight-line distance ignores what lies between: for rain, storm
+    structure; for tides, channels and inlets (METHODS.md, "Rain gauge for a
+    sensor" and "Tide gauge for a sensor").
+
+    Returns `id_col`, `gauge`, `gauge_name` and `gauge_km`.
+    """
+    if not isinstance(sensors, pl.DataFrame):
+        sensors = pl.from_pandas(sensors)
+    lat = sensors["latitude"].to_numpy()[:, None]
+    lon = sensors["longitude"].to_numpy()[:, None]
+    g_lat = np.array([g[3] for g in gauges])[None, :]
+    g_lon = np.array([g[4] for g in gauges])[None, :]
+    d = distance_km(lat, lon, g_lat, g_lon)
+    best = d.argmin(axis=1)
+    return pl.DataFrame({
+        id_col: sensors[id_col],
+        "gauge": [gauges[i][0] for i in best],
+        "gauge_name": [gauges[i][1] for i in best],
+        "gauge_km": d[np.arange(len(best)), best].round(2),
+    })
+
+
+def rain_events(
+    df,
+    step_minutes=60,
+    min_dry_hours=6,
+    min_depth_in=0.1,
+    durations_minutes=(60,),
+):
+    """Split each gauge's rainfall record into rain events.
+
+    An event is a run of wet intervals (rain > 0) separated from the next by
+    at least `min_dry_hours` without rain, the minimum interevent time used to
+    separate rainstorms (Driscoll et al. 1989). Events totalling less than
+    `min_depth_in` are dropped: 0.1 in is the "measurable storm event" of the
+    federal stormwater sampling rule (40 CFR 122.21(g)(7)(ii)) (METHODS.md,
+    "Rain event").
+
+    Missing intervals are treated as dry when splitting, so a gap in the record
+    can split one storm or hide one; `intervals_missing` counts the gaps
+    inside each event so they can be checked.
+
+    `df` has `station`, `time_utc` (interval ending) and `precip_in`, at a
+    regular `step_minutes`; pandas is accepted. `durations_minutes` lists the
+    window lengths for peak intensity, each a multiple of the step. Peak
+    intensities are maxima over windows aligned to the record's intervals
+    (fixed intervals), which underestimate the true sliding maximum
+    (METHODS.md, "Peak intensity").
+
+    Returns one row per event: `station`, `event_id`, `start_utc`, `end_utc`,
+    `duration_h`, `depth_in`, `centroid_utc`, `intervals_missing`, and
+    `peak_<d>min_in_per_hr` for each duration.
+    """
+    if not isinstance(df, pl.DataFrame):
+        df = pl.from_pandas(df)
+    step = timedelta(minutes=step_minutes)
+    out = []
+    for station, g in df.sort("time_utc").group_by("station", maintain_order=True):
+        station = station[0]
+        # Put the record on a regular grid so missing intervals are explicit.
+        grid = pl.DataFrame({
+            "time_utc": pl.datetime_range(
+                g["time_utc"].min(), g["time_utc"].max(), step, eager=True,
+                time_zone="UTC",
+            )
+        })
+        s = grid.join(g.select("time_utc", "precip_in"), on="time_utc", how="left")
+        s = s.with_columns(
+            pl.col("precip_in").is_null().alias("missing"),
+            pl.col("precip_in").fill_null(0.0),
+        )
+        for d in durations_minutes:
+            k = d // step_minutes
+            s = s.with_columns(
+                (pl.col("precip_in").rolling_sum(window_size=k, min_samples=k)
+                 * 60 / d).alias(f"peak_{d}min_in_per_hr")
+            )
+        wet = s.filter(pl.col("precip_in") > 0)
+        if wet.height == 0:
+            continue
+        # A new event starts when the dry time since the last wet interval is
+        # at least min_dry_hours (the gap between interval ends, minus one step).
+        wet = wet.with_columns(
+            (
+                (pl.col("time_utc") - pl.col("time_utc").shift(1) - step)
+                >= pl.duration(hours=min_dry_hours)
+            ).fill_null(True).cum_sum().alias("event_id")
+        )
+        events = wet.group_by("event_id").agg(
+            (pl.col("time_utc").min() - step).alias("start_utc"),
+            pl.col("time_utc").max().alias("end_utc"),
+            pl.col("precip_in").sum().alias("depth_in"),
+            # Rain-weighted mean of interval midpoints.
+            (
+                ((pl.col("time_utc") - step / 2).dt.epoch("ms")
+                 * pl.col("precip_in")).sum()
+                / pl.col("precip_in").sum()
+            ).cast(pl.Int64).alias("centroid_ms"),
+        )
+        # Peak windows may end shortly after the last wet interval, so take
+        # the maxima over the event's span plus the longest window.
+        spans = events.select("event_id", "start_utc", "end_utc")
+        longest = timedelta(minutes=max(durations_minutes))
+        peaks = (
+            s.join_where(
+                spans,
+                pl.col("time_utc") > pl.col("start_utc"),
+                pl.col("time_utc") <= pl.col("end_utc") + longest,
+            )
+            .group_by("event_id")
+            .agg(
+                *[pl.col(f"peak_{d}min_in_per_hr").max() for d in durations_minutes],
+                pl.col("missing").filter(pl.col("time_utc") <= pl.col("end_utc"))
+                .sum().alias("intervals_missing"),
+            )
+        )
+        events = events.join(peaks, on="event_id").with_columns(
+            pl.lit(station).alias("station"),
+            pl.from_epoch("centroid_ms", time_unit="ms")
+            .dt.replace_time_zone("UTC").alias("centroid_utc"),
+            ((pl.col("end_utc") - pl.col("start_utc")).dt.total_minutes() / 60)
+            .alias("duration_h"),
+        )
+        out.append(events.filter(pl.col("depth_in") >= min_depth_in))
+    cols = [
+        "station", "event_id", "start_utc", "end_utc", "duration_h", "depth_in",
+        "centroid_utc", "intervals_missing",
+        *[f"peak_{d}min_in_per_hr" for d in durations_minutes],
+    ]
+    return (
+        pl.concat([e.select(cols) for e in out])
+        .sort("station", "start_utc")
+        .with_columns(pl.int_range(pl.len()).over("station").alias("event_id"))
+    )
+
+
+def high_waters(df, min_spacing_hours=6.2, max_gap_minutes=30):
+    """Return each high water in a 6-minute water-level series.
+
+    A high water is the highest reading in each period the water spends above
+    its local mean level, taken as the centred running mean over one tidal day
+    (24.84 h), which removes the tide but keeps surge. High waters less than
+    `min_spacing_hours` apart are merged, keeping the higher: 6.2 h is half
+    the M2 tidal period (12.42 h), the closest two high tides can be
+    (METHODS.md, "High water"). This is the observed maximum, not a
+    curve-fitted high water like NOAA's own high/low product, so it includes
+    short-period noise such as waves (a few hundredths of a foot at these
+    gauges).
+
+    The series is split wherever readings are more than `max_gap_minutes`
+    apart, and peaks are found within each piece, so a gap can't produce a
+    false high water; a high water at the edge of a gap may be missed. A piece
+    shorter than one tidal day has no reliable mean level and is skipped, so
+    its high waters are missing from the result.
+
+    `df` has `station`, `time_utc` and `level_ft`; pandas is accepted.
+
+    Returns `station`, `time_utc` and `level_ft` of each high water, plus
+    `quality` if the input has it.
+    """
+    if not isinstance(df, pl.DataFrame):
+        df = pl.from_pandas(df)
+    # One tidal day of 6-minute readings.
+    window = int(round(24.84 * 10))
+    out = []
+    for _, g in df.sort("time_utc").group_by("station", maintain_order=True):
+        g = g.with_columns(
+            (pl.col("time_utc").diff() > pl.duration(minutes=max_gap_minutes))
+            .fill_null(False).cum_sum().alias("segment")
+        )
+        for _, seg in g.group_by("segment", maintain_order=True):
+            # A segment shorter than a tidal day has no reliable mean level.
+            if seg.height < window:
+                continue
+            seg = seg.with_columns(
+                pl.col("level_ft")
+                .rolling_mean(window, center=True, min_samples=window // 2)
+                .alias("mean_level")
+            ).with_columns(
+                (pl.col("level_ft") > pl.col("mean_level")).alias("above")
+            ).with_columns(
+                (pl.col("above") != pl.col("above").shift(1)).fill_null(True)
+                .cum_sum().alias("run")
+            )
+            # Highest reading of each run above the mean level.
+            peaks = (
+                seg.filter(pl.col("above"))
+                .sort("level_ft", descending=True)
+                .group_by("run").first()
+                .sort("time_utc")
+            )
+            # Merge peaks closer than min_spacing_hours, keeping the higher.
+            kept = []
+            for row in peaks.iter_rows(named=True):
+                if kept and (row["time_utc"] - kept[-1]["time_utc"]) < timedelta(
+                    hours=min_spacing_hours
+                ):
+                    if row["level_ft"] > kept[-1]["level_ft"]:
+                        kept[-1] = row
+                else:
+                    kept.append(row)
+            # Drop peaks within half a spacing of the segment ends, where the
+            # true high water may lie outside the segment.
+            t0, t1 = seg["time_utc"].min(), seg["time_utc"].max()
+            half = timedelta(hours=min_spacing_hours / 2)
+            kept = [r for r in kept
+                    if r["time_utc"] - t0 >= half and t1 - r["time_utc"] >= half]
+            if kept:
+                out.append(pl.DataFrame(kept, schema=seg.schema))
+    cols = ["station", "time_utc", "level_ft"]
+    if "quality" in df.columns:
+        cols.append("quality")
+    return pl.concat([o.select(cols) for o in out]).sort("station", "time_utc")
+
+
+def window_totals(windows, series, key, start_col, end_col, step="1h",
+                  value_col="precip_in"):
+    """Sum a regular series over each row's time window.
+
+    `windows` has `key` (e.g. "gauge"), `start_col` and `end_col`
+    (timezone-aware UTC datetimes); `series` has `key`, `time_utc` (labelled
+    by interval end, as in the rain records) and `value_col`, at the regular
+    `step` (a Polars duration string). An interval counts if its end falls
+    after the window's start and at or before its end.
+
+    Each window is expanded into the interval labels it covers and joined
+    exactly, which keeps memory proportional to the windows' total length
+    (a join on `key` followed by a time filter would pair every window with
+    every interval of its gauge).
+
+    Returns `windows` with `total` (sum of reported values), `reported`
+    (intervals with a value) and `expected` (intervals in the window), so
+    `reported < expected` marks a gap in the record.
+    """
+    if not isinstance(windows, pl.DataFrame):
+        windows = pl.from_pandas(windows)
+    labels = pl.datetime_ranges(
+        pl.col(start_col).dt.truncate(step).dt.offset_by(step),
+        pl.col(end_col).dt.truncate(step),
+        step,
+        time_zone="UTC",
+    )
+    expanded = (
+        windows.with_row_index("_row")
+        .select("_row", key, labels.alias("time_utc"))
+        .with_columns(pl.col("time_utc").list.len().alias("expected"))
+        .explode("time_utc")
+    )
+    totals = (
+        expanded.join(
+            series.select(key, "time_utc", value_col), on=[key, "time_utc"], how="left"
+        )
+        .group_by("_row")
+        .agg(
+            pl.col(value_col).sum().alias("total"),
+            pl.col(value_col).is_not_null().sum().alias("reported"),
+            pl.col("expected").first(),
+        )
+    )
+    return (
+        windows.with_row_index("_row")
+        .join(totals, on="_row", how="left")
+        .drop("_row")
+    )
+
+
+def match_rain_events(floods, events, lead_hours, lag_hours):
+    """Attach to each flood the rain event at its gauge that it falls in.
+
+    A flood matches a rain event at the same `gauge` if it starts between
+    `lead_hours` before the event's start and `lag_hours` after its end
+    (METHODS.md, "Rain-flood match"). Events at one gauge are at least 6 h
+    apart, so with the project's windows a flood matches at most one.
+
+    `floods` has `gauge` and `flood_start_time` (plus `EVENT_KEY`);
+    `events` is `rain_events` output with its station renamed to `gauge`.
+
+    Returns `floods` with `rain_event_id`, null where nothing matched.
+    """
+    candidates = (
+        floods.select(*EVENT_KEY, "gauge")
+        .join(
+            events.select(
+                "gauge",
+                pl.col("event_id").alias("rain_event_id"),
+                (pl.col("start_utc") - pl.duration(hours=lead_hours)).alias("w0"),
+                (pl.col("end_utc") + pl.duration(hours=lag_hours)).alias("w1"),
+            ),
+            on="gauge",
+        )
+        .filter(pl.col("flood_start_time").is_between(pl.col("w0"), pl.col("w1")))
+        .select(*EVENT_KEY, "rain_event_id")
+        .unique(EVENT_KEY)
+    )
+    return floods.join(candidates, on=EVENT_KEY, how="left")
+
+
+def check_one_minute_events(events, five_min, hourly, max_diff=0.25, min_share=0.95):
+    """Mark which 5-minute rain events agree with the same gauge's hourly reports.
+
+    The one-minute ASOS record has gaps and, at times, spurious rain, so an
+    event in it is used only if (a) its total is within `max_diff` (a
+    fraction) of the hourly METAR reports over the hours it spans, (b) at
+    least `min_share` of its minutes were reported, and (c) none of those
+    hourly reports is missing (METHODS.md, "Usable one-minute event").
+
+    A METAR hour labelled HH:00 covers (HH-2):51 to (HH-1):51. A 5-minute
+    interval ending at t covers (t - 5 min, t], so the intervals inside that
+    hour end from (HH-2):55 to (HH-1):50, and trunc(t + 5 min) + 1 h maps each
+    to its label.
+
+    `events` is `rain_events` output on the 5-minute record, with `station`
+    renamed to `gauge`; `five_min` has `station`, `time_utc`, `precip_in` and
+    `minutes_reported`; `hourly` has `station`, `time_utc` and `precip_in`.
+
+    Returns `events` with `minutes`, `intervals`, `metar_in`, `metar_missing`
+    and the boolean `usable`.
+    """
+    # Every 5-minute interval each event spans, joined to the record (left
+    # join, so intervals with no data stay in and count as missing minutes).
+    spans = (
+        events.select(
+            "gauge", "event_id",
+            pl.datetime_ranges(
+                pl.col("start_utc") + pl.duration(minutes=5), pl.col("end_utc"),
+                "5m", time_zone="UTC",
+            ).alias("time_utc"),
+        )
+        .explode("time_utc")
+        .join(five_min.rename({"station": "gauge"}), on=["gauge", "time_utc"],
+              how="left")
+        .with_columns(
+            pl.col("minutes_reported").fill_null(0),
+            (pl.col("time_utc") + pl.duration(minutes=5))
+            .dt.truncate("1h").dt.offset_by("1h").alias("metar_hour"),
+        )
+    )
+    check = (
+        spans.group_by("gauge", "event_id")
+        .agg(pl.col("minutes_reported").sum().alias("minutes"),
+             pl.len().alias("intervals"),
+             pl.col("metar_hour").unique().alias("metar_hour"))
+        .explode("metar_hour")
+        .join(hourly.select(pl.col("station").alias("gauge"),
+                            pl.col("time_utc").alias("metar_hour"),
+                            pl.col("precip_in").alias("metar_in")),
+              on=["gauge", "metar_hour"], how="left")
+        .group_by("gauge", "event_id", "minutes", "intervals")
+        .agg(pl.col("metar_in").sum(),
+             pl.col("metar_in").is_null().sum().alias("metar_missing"))
+    )
+    return events.join(check, on=["gauge", "event_id"]).with_columns(
+        (((pl.col("depth_in") / pl.col("metar_in")) - 1).abs() <= max_diff)
+        .fill_null(False)
+        .and_(pl.col("minutes") >= min_share * 5 * pl.col("intervals"))
+        .and_(pl.col("metar_missing") == 0)
+        .alias("usable")
+    )
+
+
+def flag_high_waters(high_waters_df, events, name, window_hours):
+    """Flag each sensor's high waters that had an event within a time window.
+
+    A high water (`sensor_id`, `hw_time`) is flagged if an event in `events`
+    at the same sensor overlaps the window from `window_hours` before to
+    `window_hours` after it (METHODS.md, "Flooded high water"). `events` has
+    `sensor_id`, `flood_start_time` and `flood_end_time`.
+
+    Returns `high_waters_df` with a boolean column `name` (replaced if it
+    already exists).
+    """
+    w = pl.duration(minutes=round(window_hours * 60))
+    hit = (
+        high_waters_df.select("sensor_id", "hw_time")
+        .join(events.select("sensor_id", "flood_start_time", "flood_end_time"),
+              on="sensor_id")
+        .filter(
+            (pl.col("flood_start_time") <= pl.col("hw_time") + w)
+            & (pl.col("flood_end_time") >= pl.col("hw_time") - w)
+        )
+        .select("sensor_id", "hw_time")
+        .unique()
+        .with_columns(pl.lit(True).alias(name))
+    )
+    return (
+        high_waters_df.drop(name, strict=False)
+        .join(hit, on=["sensor_id", "hw_time"], how="left")
+        .with_columns(pl.col(name).fill_null(False))
+    )
+
+
+def flood_level(levels, flooded, times, n_boot=1000, seed=42):
+    """Estimate the water level at which flooding becomes more likely than not.
+
+    Fits a logistic regression of `flooded` (bool array) on `levels` (gauge
+    high-water levels, ft) and returns the level where the fitted chance is
+    50 % (-intercept / slope; METHODS.md, "Site flood level").
+
+    The interval comes from a block bootstrap: high waters are grouped into
+    lunar months (from `times`, an array of UTC datetimes) and whole months
+    are resampled, because successive tides, and tides inside one long
+    event, are not independent. A resample in which some level separates
+    flooded from dry tides perfectly has no finite fit; those, together with
+    the rare resample whose fit fails or slopes the wrong way, are counted
+    and reported as `separated_share`, not silently dropped, since they are
+    mostly the steepest cases and leaving them out narrows the interval.
+
+    Returns a dict: `level`, `low`, `high` (2.5 and 97.5 percentiles of the
+    fitted resamples), `separated_share`, `n` (high waters) and `k` (flooded).
+    """
+    import warnings
+
+    import statsmodels.api as sm
+    from statsmodels.tools.sm_exceptions import (
+        ConvergenceWarning,
+        PerfectSeparationWarning,
+    )
+
+    x = np.asarray(levels, dtype=float)
+    y = np.asarray(flooded, dtype=int)
+
+    def fit(xx, yy):
+        """Return the 50 % level, or None when the fit separates or fails."""
+        if yy.sum() == 0 or yy.sum() == len(yy):
+            return None
+        try:
+            # Separation makes statsmodels overflow exp(); those warnings are
+            # expected, and separation is detected and returned as None.
+            with warnings.catch_warnings(), np.errstate(over="ignore", divide="ignore"):
+                warnings.simplefilter("error", PerfectSeparationWarning)
+                warnings.simplefilter("ignore", ConvergenceWarning)
+                warnings.simplefilter("ignore", RuntimeWarning)
+                model = sm.Logit(yy, sm.add_constant(xx))
+                b0, b1 = model.fit(disp=0, maxiter=100).params
+        except Exception:
+            return None
+        return -b0 / b1 if b1 > 0 else None
+
+    level = fit(x, y)
+    epoch_s = NEW_MOON_EPOCH.timestamp()
+    t = np.array([ti.timestamp() for ti in times])
+    block = np.floor((t - epoch_s) / (SYNODIC_DAYS * 86400)).astype(int)
+    blocks = np.unique(block)
+    members = {b: np.flatnonzero(block == b) for b in blocks}
+    rng = np.random.default_rng(seed)
+    boots, separated = [], 0
+    for _ in range(n_boot):
+        idx = np.concatenate([members[b] for b in rng.choice(blocks, len(blocks))])
+        value = fit(x[idx], y[idx])
+        if value is None:
+            separated += 1
+        else:
+            boots.append(value)
+    # No interval when the bootstrap is skipped (n_boot=0) or most resamples separate.
+    enough = n_boot > 0 and len(boots) >= n_boot / 2
+    low, high = np.percentile(boots, [2.5, 97.5]) if enough else (np.nan, np.nan)
+    return {
+        "level": np.nan if level is None else level,
+        "low": low, "high": high,
+        "separated_share": separated / n_boot if n_boot else np.nan,
+        "n": len(y), "k": int(y.sum()),
+    }
+
+
+def wilson_interval(k, n, z=1.96):
+    """Return the Wilson (1927) score interval for k successes in n trials.
+
+    Returns (low, high) as floats, or (nan, nan) when `n` is 0. `k` and `n`
+    may be numpy arrays.
+    """
+    k = np.asarray(k, dtype=float)
+    n = np.asarray(n, dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        p = k / n
+        centre = (p + z**2 / (2 * n)) / (1 + z**2 / n)
+        half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / (1 + z**2 / n)
+    return centre - half, centre + half
 
 
 # ===========================================================================
