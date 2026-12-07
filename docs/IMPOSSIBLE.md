@@ -4,7 +4,7 @@
 
 ## Purpose and inspiration
 
-This document is inspired by Addy Osmani’s article [Your ambition is your agent’s bottleneck](https://x.com/addyosmani/status/2128026328871952420). The idea is to challenge inherited assumptions about what is feasible with increasingly capable AI agents, test ambitious objectives empirically, and record failed attempts so they can be revisited as models, tools, data and verification methods improve.
+This document is inspired by Addy Osmani’s article [Your ambition is your agent’s bottleneck](https://x.com/addyosmani/status/2128026328871952420). The idea is to challenge inherited assumptions about what is feasible with increasingly capable AI agents, test ambitious objectives empirically, and record failed attempts so they can be revisited as models, tools, data and verification methods improve. The original X article has not been independently verified for this document; this framing follows the earlier discussion of it.
 
 For FloodNet, the central question is not merely what analyses can be performed with flood sensor data, but what previously unobservable urban hydraulic processes might become observable through distributed measurements.
 
@@ -14,20 +14,56 @@ For FloodNet, the central question is not merely what analyses can be performed 
 
 These are speculative research ambitions, not official FloodNet commitments or established findings. The repository is an independent research effort. The ideas may overlap existing research; novelty must be established through literature review.
 
+## Philosophy: Progressive Ambition
+
+This document serves two complementary purposes:
+
+- Identify extraordinarily ambitious scientific problems that FloodNet could one day help address.
+- Empirically discover the limits of agent capabilities by attempting increasingly difficult, scientifically verifiable tasks.
+
+The moonshots documented here are research ambitions, not demonstrated impossibilities. They need not be attempted immediately, sequentially, or in their entirety. As agent capabilities, scientific methods, computational resources and available datasets improve, previously impractical questions may become tractable.
+
+When a moonshot is attempted, preserve the task, original prompt, execution context, verification criteria, results and failed checks. Revisit unsuccessful attempts when there is a meaningful change in capabilities or evidence.
+
+Do not prematurely constrain ambition based on assumptions about what agents can accomplish. Equally, do not confuse successful implementation with scientific validity.
+
+**Attempt the hardest version of a problem that can be rigorously verified.**
+
+Expand ambition continuously. Discover limitations empirically. Maintain scientific rigor throughout.
+
+This is a FloodNet-specific adaptation of Osmani's philosophy, not a literal reproduction of his template. Educational notebooks remain governed by progressive learning and the simplest defensible method; exploratory research may challenge the capability frontier without relaxing scientific standards or automatically expanding project scope.
+
 ## How to use this file
 
-- Keep this file separate from the project's scope document and working plans (see the two tracks in the [README](../README.md#1-introduction); the scope document itself is not published). Ideas here do not authorize scope expansion.
+- Keep this file separate from `PROJECT_SCOPE.md`, the active backlog and implementation plans. Ideas here do not authorize scope expansion.
 - Do not confuse agent limitations with missing observations, mathematical non-identifiability, physical constraints or institutional dependencies.
-- Turn an ambition into a bounded, falsifiable experiment before implementing it. Specify baselines, independent validation, success criteria and stopping conditions.
-- Record failed and successful experiments, including the model/tool version, data provenance, code revision and evidence. Revisit when a specific blocker changes.
+- When choosing to attempt an ambition, challenge the agent with the hardest scientifically verifiable version. Specify baselines, independent validation, success criteria and stopping conditions. Smaller experiments are useful fallbacks or diagnostic probes, not mandatory starting points.
+- Record failed and successful experiments, including the original prompt, execution context, model/tool version, data provenance, code revision and evidence. Revisit when a specific blocker changes.
 - Do not mark an idea impossible merely because one agent failed. Conversely, do not declare a scientific breakthrough because an agent produced convincing code or maps.
 - Prefer useful partial results and quantified uncertainty over unsupported claims of complete solutions.
+
+## Research status
+
+Statuses describe evidence recorded in this document, not inherent feasibility. Update them organically as research proceeds; no immediate experiments are required.
+
+| Status | Meaning |
+|---|---|
+| Unattempted | No attempt is documented here. |
+| Exploring | Investigating feasibility and available evidence. |
+| Attempted | An agent has attempted the task; assessment is pending or inconclusive. |
+| Blocked | A specific limitation has been demonstrated for the stated task and context. |
+| Partially achieved | Meaningful progress, but the full acceptance criteria have not been satisfied. |
+| Achieved | Defined scientific acceptance criteria have been satisfied for the stated scope. |
+
+**Unattempted does not mean impossible.** A failed attempt does not establish universal impossibility; a successful subtask does not establish that an entire moonshot has been achieved.
 
 ## Original ten nearly impossible problems FloodNet could help solve
 
 ### 1. Reverse-engineer a city's underground drainage system
 
-*Inverse hydrology*
+**Status:** Unattempted
+
+Inverse hydrology
 
 Imagine being able to infer the hydraulic behavior of an underground sewer network by observing flooding above it.
 
@@ -51,7 +87,9 @@ FloodNet alone cannot uniquely reconstruct a sewer network. But repeated storms,
 
 ### 2. Reconstruct flooding everywhere from observations at a few hundred locations
 
-*Urban flood state estimation*
+**Status:** Unattempted
+
+Urban flood state estimation
 
 FloodNet measures water depth at individual locations. But imagine reconstructing the evolving flood conditions across every street in New York City.
 
@@ -76,7 +114,9 @@ Every new FloodNet observation could update the estimated hydraulic state of the
 
 ### 3. Predict flash flooding before it happens at individual intersections
 
-*Hyperlocal flood nowcasting*
+**Status:** Unattempted
+
+Hyperlocal flood nowcasting
 
 Imagine issuing the following hypothetical warning:
 
@@ -94,9 +134,11 @@ FloodNet could provide the observational foundation for developing and testing s
 
 **Breakthrough:** Moving urban flood management from reactive emergency response toward anticipatory intervention.
 
-### 4. Discover transferable relationships governing urban flooding
+### 4. Discover the fundamental laws governing urban flooding
 
-*Scientific discovery*
+**Status:** Unattempted
+
+Scientific discovery
 
 This might be the most academically ambitious problem on the list.
 
@@ -106,12 +148,21 @@ Could FloodNet help discover transferable relationships that describe how cities
 
 For example, could researchers identify whether locations exhibit distinct hydraulic regimes?
 
-| Hypothesized regime | Description |
-|---|---|
-| Threshold response | Flooding begins after capacity is exceeded. |
-| Storage-controlled | Water accumulates within a depression. |
-| Rapid surcharge | Abrupt response consistent with hydraulic surcharge. |
-| Compound response | Multiple interacting flood drivers. |
+**Threshold response**
+
+Flooding begins after capacity is exceeded.
+
+**Storage-controlled**
+
+Water accumulates within a depression.
+
+**Rapid surcharge**
+
+Abrupt response consistent with hydraulic surcharge.
+
+**Compound response**
+
+Multiple interacting flood drivers.
 
 Illustrative hydrograph response hypotheses, not established diagnostic signatures.
 
@@ -125,7 +176,9 @@ This would move FloodNet from descriptive data science into scientific discovery
 
 ### 5. Untangle the causes of compound urban flooding
 
-*Causal hydrology*
+**Status:** Unattempted
+
+Causal hydrology
 
 Suppose a street experiences 18 inches of flooding during a storm.
 
@@ -143,9 +196,11 @@ The ultimate question is not simply what correlates with flooding. It is what wo
 
 **Breakthrough:** Defensible attribution of urban flooding to interacting physical mechanisms.
 
-### 6. Test whether flood infrastructure investments reduce flooding
+### 6. Determine whether billions of dollars of flood infrastructure actually work
 
-*Counterfactual infrastructure evaluation*
+**Status:** Unattempted
+
+Counterfactual infrastructure evaluation
 
 Cities spend enormous amounts of money on drainage improvements, cloudburst infrastructure, green infrastructure, detention systems and sewer upgrades.
 
@@ -163,7 +218,9 @@ This could transform infrastructure investment from a largely model-based decisi
 
 ### 7. Build an empirically grounded climate catastrophe model
 
-*Catastrophe risk science*
+**Status:** Unattempted
+
+Catastrophe risk science
 
 Flood risk models must estimate the probability and consequences of extreme events that may never have occurred during the observational record.
 
@@ -177,19 +234,19 @@ But several major scientific problems remain. Sensor locations are not a random 
 
 Solving these problems would require combining FloodNet with stochastic rainfall catalogs, hydraulic models, building characteristics, vulnerability functions and insurance loss observations.
 
-**Data status:** Depends on exposure, damage or loss data, which this project has on hold. Not a current direction.
-
 **Breakthrough:** A next-generation urban flood catastrophe model with an explicit empirical foundation and quantified uncertainty.
 
 ### 8. Discover previously unknown flood hotspots without installing sensors there
 
-*Spatial generalization*
+**Status:** Unattempted
+
+Spatial generalization
 
 Could FloodNet teach us to recognize flood-prone locations that have never been monitored?
 
 The goal would be to learn the physical characteristics associated with observed flooding and transfer that knowledge to unmonitored locations.
 
-The challenge is that FloodNet's installation locations are selected for particular reasons (see Mydlarz et al. 2024 and Ceferino et al. 2023, cited in [METHODS.md](../METHODS.md)). A model trained naively on those locations could learn the sensor placement process rather than the actual flood-generating process.
+The challenge is that FloodNet's installation locations are selected for particular reasons. A model trained naively on those locations could learn the sensor placement process rather than the actual flood-generating process.
 
 A scientifically credible system would need to account for selection bias, spatial dependence, terrain characteristics, drainage infrastructure and uncertainty.
 
@@ -203,7 +260,9 @@ This creates a scientific feedback loop.
 
 ### 9. Develop an autonomous urban flood scientist
 
-*AI-driven scientific discovery*
+**Status:** Unattempted
+
+AI-driven scientific discovery
 
 This is where agentic programming and scientific data science could converge.
 
@@ -213,14 +272,29 @@ It retrieves relevant observations, identifies unusual hydraulic behavior, formu
 
 Instead of simply producing a dashboard, it produces a scientific investigation.
 
-| Step | What it does |
-|---|---|
-| Observe | Detect an anomalous flood response. |
-| Hypothesize | Generate competing physical explanations. |
-| Investigate | Retrieve rainfall, terrain, tide and infrastructure data. |
-| Experiment | Run statistical and hydraulic simulations. |
-| Challenge | Attempt to falsify each explanation. |
-| Conclude | Report evidence, uncertainty and unresolved questions. |
+**Observe**
+
+Detect an anomalous flood response
+
+**Hypothesize**
+
+Generate competing physical explanations
+
+**Investigate**
+
+Retrieve rainfall, terrain, tide and infrastructure data
+
+**Experiment**
+
+Run statistical and hydraulic simulations
+
+**Challenge**
+
+Attempt to falsify each explanation
+
+**Conclude**
+
+Report evidence, uncertainty and unresolved questions
 
 The difficult part is ensuring scientific validity.
 
@@ -232,7 +306,9 @@ It should not autonomously invent scientific conclusions. It should autonomously
 
 ### 10. Create a universal urban flood foundation model
 
-*Global scientific ambition*
+**Status:** Unattempted
+
+Global scientific ambition
 
 Imagine a model trained on flood observations from New York, London, Tokyo, Miami, Copenhagen, Singapore and hundreds of other cities.
 
@@ -256,7 +332,9 @@ These extensions emphasize continuous hydrographs, hydraulic inference, experime
 
 ### 11. Discover urban hydraulic tipping points
 
-*Nonlinear dynamics*
+**Status:** Unattempted
+
+Nonlinear dynamics — Difficulty: 10/10.
 
 Investigate whether incremental sea-level rise, groundwater elevation or drainage deterioration can produce disproportionately large changes in flooding. Test whether recession times, rainfall sensitivity, frequency and recovery reveal reproducible regime shifts. Distinguish genuine transitions from changing forcing, sensor coverage and measurement practices.
 
@@ -264,7 +342,9 @@ Investigate whether incremental sea-level rise, groundwater elevation or drainag
 
 ### 12. Measure the mathematical limits of flood observability
 
-*Information theory*
+**Status:** Unattempted
+
+Information theory — Difficulty: 10/10.
 
 Determine which hydraulic states and parameters can be recovered from distributed depth measurements, how many sensors are needed, and where they should be placed. Use synthetic experiments, sensitivity analysis, observability analysis and uncertainty bounds to distinguish practical limitations from structural non-identifiability.
 
@@ -272,7 +352,9 @@ Determine which hydraulic states and parameters can be recovered from distribute
 
 ### 13. Automatically discover deteriorating drainage infrastructure
 
-*Infrastructure diagnostics*
+**Status:** Unattempted
+
+Infrastructure diagnostics — Difficulty: 9/10.
 
 Investigate whether repeated storms reveal declining effective drainage performance through lower rainfall thresholds, longer recession times or increasing flood duration. Control for rainfall, tide, groundwater, land use and sensor changes; validate against independent inspection and maintenance records.
 
@@ -280,7 +362,9 @@ Investigate whether repeated storms reveal declining effective drainage performa
 
 ### 14. Reconstruct the urban flood water balance
 
-*Inverse hydrology*
+**Status:** Unattempted
+
+Inverse hydrology — Difficulty: 10/10.
 
 Estimate surface storage and constrain rainfall inputs, sewer discharge, surface inflows and outflows, infiltration and groundwater exchange. Convert local depth to storage only where terrain and water-surface assumptions are defensible. FloodNet alone cannot close the water balance or separate unknown fluxes.
 
@@ -288,7 +372,9 @@ Estimate surface storage and constrain rainfall inputs, sewer discharge, surface
 
 ### 15. Discover hidden hydraulic connections between neighborhoods
 
-*Network science*
+**Status:** Unattempted
+
+Network science — Difficulty: 10/10.
 
 Investigate whether repeated synchronized or lagged flood responses reveal shared drainage constraints, underground connections or downstream backwater. Account for common rainfall forcing, tidal influences and spatial dependence; test inferred connections against network records or independent hydraulic measurements.
 
@@ -296,15 +382,19 @@ Investigate whether repeated synchronized or lagged flood responses reveal share
 
 ### 16. Create a historical flood event library for every NYC street
 
-*Urban flood reanalysis*
+**Status:** Unattempted
 
-Extend the priority reanalysis candidate into a permanent, versioned archive of estimated flood depth, extent, onset, duration, uncertainty and supporting evidence for historical storms. Preserve observed versus inferred values and explicitly mask unsupported locations. This is the archival product of moonshot 2 and the [priority candidate](#priority-candidate-post-event-urban-flood-reanalysis), not a separate competing modeling approach.
+Urban flood reanalysis — Difficulty: 9.5/10.
+
+Extend the priority reanalysis candidate into a permanent, versioned archive of estimated flood depth, extent, onset, duration, uncertainty and supporting evidence for historical storms. Preserve observed versus inferred values and explicitly mask unsupported locations. This is the archival product of moonshot 2 and the priority candidate, not a separate competing modeling approach.
 
 **Breakthrough:** An observation-constrained historical record of urban flooding comparable in purpose to meteorological reanalysis archives.
 
 ### 17. Discover the effective drainage capacity of every NYC street
 
-*Hydraulic system identification*
+**Status:** Unattempted
+
+Hydraulic system identification — Difficulty: 10/10.
 
 Estimate condition-dependent rainfall thresholds for flooding and investigate the effective performance of surface storage, catch basins, sewers and downstream boundaries. Distinguish empirical rainfall tolerance from physical pipe discharge capacity; the former does not uniquely identify the latter. Account for antecedent conditions and forcing uncertainty.
 
@@ -312,27 +402,29 @@ Estimate condition-dependent rainfall thresholds for flooding and investigate th
 
 ### 18. Predict cascading infrastructure failures from flooding
 
-*Systemic catastrophe risk*
+**Status:** Unattempted
+
+Systemic catastrophe risk — Difficulty: 10/10.
 
 Combine reconstructed inundation with transportation, power, building, emergency access and economic dependency data. Investigate how flood impacts propagate across interconnected systems. Validate dependencies and failure thresholds independently; street depth alone does not establish infrastructure failure.
-
-**Data status:** Depends on exposure, damage or loss data, which this project has on hold. Not a current direction.
 
 **Breakthrough:** Predict how flood consequences propagate throughout the city, not merely where water accumulates.
 
 ### 19. Determine the optimal location of every future flood sensor
 
-*Optimal experimental design*
+**Status:** Unattempted
+
+Optimal experimental design — Difficulty: 9/10.
 
 Select locations based on expected information gain and uncertainty reduction, while balancing hazard monitoring, equity, redundancy, operational feasibility and maintenance. Test whether a sensor in a moderately flood-prone area can provide more scientific information than another sensor at a known hotspot. Validate prospectively where possible.
-
-Ceferino et al. (2023) already developed a framework for optimizing FloodNet deployments for equity and impact; any work here starts from it and must show what information-gain criteria add.
 
 **Breakthrough:** An observation network that systematically increases the scientific value of each new measurement.
 
 ### 20. Build an independent benchmark for urban flood models
 
-*Scientific benchmarking*
+**Status:** Unattempted
+
+Scientific benchmarking — Difficulty: 9.5/10.
 
 Create standardized comparisons of EPA SWMM, InfoWorks ICM, HEC-RAS 2D, LISFLOOD-FP, terrain-based, statistical and hybrid methods where their configurations and intended outputs are comparable. Use common forcing and evaluation domains, transparent calibration rules, withheld storms and sensors, independent extent evidence and reproducible metrics. Access to proprietary models may require collaboration. Evaluate depth, timing, duration, extent, uncertainty calibration and computational cost separately.
 
@@ -355,50 +447,48 @@ Subjective judgments, not empirical feasibility estimates. Relevance is distinct
 | 13. Infrastructure deterioration | 9 | 10 |
 | 19. Optimal sensor placement | 9 | 10 |
 
-Most entries sit at or near the ceiling, so the scores separate problems only coarsely. The taxonomy of impossibility below says more about what blocks each one.
-
 ## Difficulty and potential impact of the original ten
 
 This subjective ranking considers scientific difficulty, potential societal impact and the extent to which FloodNet could contribute something distinctive.
 
 These scores are judgments, not measured research outcomes.
 
-| Research problem | Difficulty /10 | Potential impact /10 |
-|---|---:|---:|
-| Universal urban flood foundation model | 10 | 10 |
-| Reverse-engineering drainage systems | 10 | 10 |
-| Citywide flood state reconstruction | 10 | 10 |
-| Fundamental urban flood relationships | 10 | 10 |
-| Hyperlocal flood forecasting | 9 | 10 |
-| Compound flood attribution | 9 | 10 |
-| Autonomous flood scientist | 9 | 9 |
-| Climate catastrophe modeling | 9 | 10 |
-| Infrastructure effectiveness evaluation | 8 | 10 |
-| Discovery of unmonitored hotspots | 8 | 9 |
+| Research problem                        | Difficulty /10 | Potential impact /10 |
+| --------------------------------------- | -------------- | -------------------- |
+| Universal urban flood foundation model  | 10             | 10                   |
+| Reverse-engineering drainage systems    | 10             | 10                   |
+| Citywide flood state reconstruction     | 10             | 10                   |
+| Fundamental urban flood relationships   | 10             | 10                   |
+| Hyperlocal flood forecasting            | 9              | 10                   |
+| Compound flood attribution              | 9              | 10                   |
+| Autonomous flood scientist              | 9              | 9                    |
+| Climate catastrophe modeling            | 9              | 10                   |
+| Infrastructure effectiveness evaluation | 8              | 10                   |
+| Discovery of unmonitored hotspots       | 8              | 9                    |
 
 ## Which additional datasets would unlock these problems?
 
 FloodNet cannot solve most of these problems independently. Its value increases dramatically when paired with other observations and physical descriptions of the city.
 
-| Priority | Dataset | What it unlocks |
-|---|---|---|
-| 1 | High-resolution rainfall time series and radar | Flood-generating inputs |
-| 2 | Sensor uptime, calibration and installation metadata | Reliable observational inference |
-| 3 | High-resolution terrain and street geometry | Surface flow and storage |
-| 4 | Sewer and catch basin network data | Drainage mechanisms |
-| 5 | Sewer flow and water-level observations | Underground hydraulic validation |
-| 6 | Coastal water levels | Compound flooding |
-| 7 | Groundwater observations | Subsurface interactions |
-| 8 | Infrastructure construction and maintenance records | Causal intervention studies |
-| 9 | Independent flood extent observations | Spatial model validation |
-| 10 | Building exposure and damage records | Catastrophe modeling (on hold in this project) |
+| Priority | Dataset                                              | What it unlocks                  |
+| -------- | ---------------------------------------------------- | -------------------------------- |
+| 1        | High-resolution rainfall time series and radar       | Flood-generating inputs          |
+| 2        | Sensor uptime, calibration and installation metadata | Reliable observational inference |
+| 3        | High-resolution terrain and street geometry          | Surface flow and storage         |
+| 4        | Sewer and catch basin network data                   | Drainage mechanisms              |
+| 5        | Sewer flow and water-level observations              | Underground hydraulic validation |
+| 6        | Coastal water levels                                 | Compound flooding                |
+| 7        | Groundwater observations                             | Subsurface interactions          |
+| 8        | Infrastructure construction and maintenance records  | Causal intervention studies      |
+| 9        | Independent flood extent observations                | Spatial model validation         |
+| 10       | Building exposure and damage records                 | Catastrophe modeling             |
 
 The precise priority would change depending on the research question.
 
 
 ## Priority candidate: post-event urban flood reanalysis
 
-**Status:** Proposed; not yet evaluated. Added after the original ten; not one of them.
+**Status:** Proposed; not yet evaluated here. This is an additional candidate from the subsequent discussion, not one of the original ten entries.
 
 Reconstruct the spatial and temporal extent of historical flooding from FloodNet observations, terrain and complementary evidence. Unlike a purely forward hydraulic simulation, this starts with observations of an actual event and uses physical or statistical constraints to infer unobserved conditions. A forward model can ultimately become part of the reconstruction system.
 
@@ -413,9 +503,18 @@ Progression:
 
 **Critical validation:** Compare against simple terrain-based baselines; withhold entire sensors, neighborhoods and storms; use independent high-water marks, imagery or field surveys for spatial extent validation. Point-depth accuracy alone does not establish extent accuracy. Never treat a reconstruction as ground truth or use assimilated observations as independent validation. Missing data are not evidence of dry conditions. Event-only records may be insufficient for distinguishing these states.
 
-**Relation to METHODS.md.** Steps 1–3 extend a sensor's water level across terrain, which [METHODS.md](../METHODS.md) caveat 11 calls probably not best practice for rain-driven street flooding: the water surface is rarely level beyond the local low spot, DEM error is comparable to the depths, and sensors peak at different times. Caveat 1 (the sensor sits above the low point) and caveat 6 (no events ≠ no flooding) also apply. The candidate is worth testing *because* it may fail; a documented failure is a ledger entry, not a dead end.
+**Ambition ladder (illustrative, not mandatory):**
 
-**First experiment:** Select a well-observed tidal sensor, where caveat 11 accepts a level surface connected to the shoreline as a first approximation. Verify its reference elevation and vertical datum, derive connected inundation under plausible elevation uncertainty, and test against independent evidence. A rain-driven depression comes second and must first show why a level surface is defensible there. If no independent evidence exists, label the result an unvalidated hypothesis.
+1. Reconstruct flood extent around one sensor.
+2. Reconstruct flooding across a neighborhood.
+3. Reconstruct citywide maximum flooding during a historical storm.
+4. Reconstruct the dynamic evolution of flooding throughout the storm.
+5. Reconstruct hundreds of historical NYC flood events.
+6. Develop and validate a transferable urban flood reanalysis system across cities.
+
+Choose the hardest level that can be meaningfully verified with available evidence. Do not require completion of every preceding level. A candidate ambitious task is to develop and independently validate a post-event flood extent reconstruction for a significant historical NYC storm using FloodNet and available public datasets.
+
+**Diagnostic fallback:** Select a well-observed ponding site, verify sensor reference elevation and vertical datum, derive connected inundation under plausible elevation uncertainty, and test against independent evidence. If no independent evidence exists, label the result an unvalidated hypothesis and record the validation blocker.
 
 ## Research progression
 
@@ -456,7 +555,7 @@ Multiple barriers may apply. Better agents cannot manufacture missing physical i
 
 ## Minimum viable breakthroughs
 
-These are candidate bounded experiments, not completed results. Define quantitative success criteria before running them.
+These are candidate bounded experiments, not completed results or mandatory first steps. Use them to diagnose blockers or establish meaningful partial progress when a more ambitious verifiable task cannot be completed. Define quantitative success criteria before running them.
 
 | Moonshot | Smallest meaningful experiment |
 |---|---|
@@ -475,32 +574,42 @@ These are candidate bounded experiments, not completed results. Define quantitat
 
 ## Conditions for revisiting failed experiments
 
-Record the precise blocker, evidence, and a concrete retry trigger. Examples include newly released LiDAR, verified sensor elevations, sewer observations, independent flood extent surveys, a new hydraulic solver, improved agent verification capabilities, or newly installed validation sensors. Revisit only when the trigger materially changes feasibility; preserve prior negative results and compare new attempts against the same baseline. A structural impossibility requires changed assumptions or additional information, not merely a more powerful agent.
+Record the precise blocker, evidence, and a concrete retry trigger. Examples include newly released LiDAR, verified sensor elevations, sewer observations, independent flood extent surveys, a new hydraulic solver, improved agent verification capabilities, or newly installed validation sensors. Revisit when a new model, improved prompt or context, stronger verification method, or another meaningful change could alter the outcome; preserve prior negative results and compare new attempts against the same baseline. A structural impossibility requires changed assumptions or additional information, not merely a more powerful agent.
 
 ## Experiment ledger
 
-No experiments have been recorded here yet. Existing Engineering notebooks are starting points, not results: notebook 11 matches floods to rain events at each sensor's gauge (relevant to #17), and notebook 12 fits a per-sensor flood level against tide-gauge high water (relevant to #5 and #17). See [METHODS.md](../METHODS.md) for their definitions and caveats. All entries above are proposed ambitions, not demonstrated failures.
+No experiments have been recorded in this document yet. All entries above are proposed ambitions, not demonstrated failures.
 
 Copy this template for each attempt:
 
 ```markdown
 ### EXP-YYYY-MM-DD-001 — Experiment title
 - Moonshot / research question:
+- Task and intended ambition level:
+- Original prompt (verbatim or path to preserved prompt):
+- Execution context (instructions, inputs, permissions and relevant constraints):
 - Status: proposed | attempted | blocked | partially supported | supported | falsified
 - Hypothesis and competing explanations:
 - Data sources, coverage, quality and limitations:
 - Code revision, environment, agent/model and tools:
 - Baseline and method:
-- Independent validation and predeclared success criteria:
+- Independent validation, predeclared success criteria and stopping conditions:
 - Result and uncertainty:
 - Failed checks / evidence / artifact paths:
 - Blocker type(s): observational | mathematical | physical | computational | agent | scientific | institutional | validation
-- Retry trigger: the specific change (data, method, tool) that would justify a retry, and the evidence needed to show it has happened:
-- Next bounded experiment:
+- Retry trigger and evidence required to establish that the blocker has changed:
+- What would change the result or justify a retry:
+- Next attempt (including a more ambitious task if justified):
+
+#### Attempt history
+| Date | Agent/model | Changed inputs or checks | Outcome and evidence |
+|---|---|---|---|
 ```
 
 ## Scientific guardrails
 
 FloodNet measures local street-level water depth, not continuous flood extent, sewer flow, building damage or causal mechanisms directly. Sensor placement, uptime, reference elevations, measurement uncertainty and changing network coverage must be accounted for. Distinguish observed quantities from inferred quantities, and distinguish hypothetical examples from actual events. Preserve reproducibility, independent validation and the ability to report that a question cannot be answered with available evidence.
 
-Review this file periodically when new datasets, methods or agent capabilities become available. Increase ambition without decreasing scientific rigor.
+Review this file when new datasets, methods or agent capabilities become available. Increase ambition without decreasing scientific rigor.
+
+**Be extraordinarily ambitious about the questions. Be extraordinarily conservative about the conclusions.**
