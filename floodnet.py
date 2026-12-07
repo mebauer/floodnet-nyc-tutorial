@@ -8,13 +8,16 @@ into its own module:
                                     RAIN_GAUGES, TIDE_GAUGES)
     Data I/O    ->  data.py        (download_*, dataset_*, update_event_log,
                                     latest_new_events, previous_cutoff,
-                                    load_tide_products)
+                                    load_tide_products, load_noaa_reference,
+                                    fetch_example)
     Analysis    ->  analysis.py    (to_local_time, time_to_threshold,
                                     storm_events, build_rain_episodes,
                                     days_deployed, distance_km, nearest_gauge,
                                     rain_events, high_waters, window_totals,
                                     match_rain_events, check_one_minute_events,
-                                    flag_high_waters, flood_level,
+                                    flag_high_waters, sensor_storm_pairs,
+                                    tide_peak_offsets, site_high_waters,
+                                    minor_flood_thresholds, flood_level,
                                     wilson_interval)
     Plotting    ->  plotting.py    (plot_*)
 
@@ -926,6 +929,33 @@ def load_noaa_reference(data_cutoff, refresh, tide_dir="data/tides",
     }
 
 
+def fetch_example(url, params, path):
+    """Fetch one small example request and save its text; return None on failure.
+
+    Used by notebooks 10 and 12 to show one request per public source.
+    `url` (str) and `params` (dict) are the request; `path` (a `Path`) is
+    where the answer is saved, so later runs need no network.
+
+    Public archives ask for one request at a time and answer bursts with 429
+    ("Too Many Requests"); they also have outages (5xx). So pause, and retry
+    once if the server answers that way. If it doesn't answer at all (5 s to
+    connect, 20 s to reply), it's down: give up at once and return None, and
+    the notebook falls back to its saved record.
+    """
+    for wait in [2, 10]:
+        time.sleep(wait)
+        try:
+            response = requests.get(url, params=params, timeout=(5, 20))
+        except requests.RequestException:
+            return None
+        if response.ok:
+            path.write_text(response.text)
+            return response.text
+        if response.status_code not in (429, 500, 502, 503, 504):
+            break
+    return None
+
+
 # ===========================================================================
 # Analysis
 # ===========================================================================
@@ -1738,7 +1768,7 @@ def match_rain_events(floods, events, lead_hours, lag_hours):
 
     A flood matches a rain event at the same `gauge` if it starts between
     `lead_hours` before the event's start and `lag_hours` after its end
-    (METHODS.md, "Rain-flood match"). Events at one gauge are at least 6 h
+    (METHODS.md, "Rain–flood match"). Events at one gauge are at least 6 h
     apart, so with the project's windows a flood matches at most one.
 
     `floods` has `gauge` and `flood_start_time` (plus `EVENT_KEY`);
@@ -1855,6 +1885,222 @@ def flag_high_waters(high_waters_df, events, name, window_hours):
         high_waters_df.drop(name, strict=False)
         .join(hit, on=["sensor_id", "hw_time"], how="left")
         .with_columns(pl.col(name).fill_null(False))
+    )
+
+
+def sensor_storm_pairs(sensors, rain_events, events, floods, lead_hours, lag_hours):
+    """Return one row per sensor and rain event at its gauge while it was installed.
+
+    A sensor counts as watching a rain event if it was installed on or before
+    the event's first ET date and not removed before its last (METHODS.md,
+    "Watching a rain event"). There is no uptime record, so a sensor that was
+    offline still counts (METHODS.md caveat 6).
+
+    `sensors` (Polars DataFrame) has `sensor_id`, `gauge`, `gauge_km`,
+    `date_installed` and `date_removed`. `rain_events` is `rain_events`
+    output with its station renamed to `gauge`. `events` and `floods` are
+    FloodNet events at these sensors (all events, and those counted as
+    floods; Polars DataFrames), each with `gauge` and UTC
+    `flood_start_time`/`flood_end_time`. `lead_hours` and `lag_hours` (float,
+    hours) set the match window (METHODS.md, "Rain–flood match").
+
+    Returns the pairs with `flood` and `any_event` (the sensor had a matching
+    flood, or any matching event), `storm_date` (the rain event's first ET
+    date) and `within_record` (the rain event starts between the sensor's
+    first and last recorded event).
+    """
+    storm_start_et = pl.col("start_utc").dt.convert_time_zone(NYC_TZ).dt.date()
+    storm_end_et = pl.col("end_utc").dt.convert_time_zone(NYC_TZ).dt.date()
+    first_last = events.group_by("sensor_id").agg(
+        pl.col("flood_start_time").min().alias("first_event"),
+        pl.col("flood_end_time").max().alias("last_event"),
+    )
+    # One row per sensor and rain event at its gauge while it was installed.
+    pairs = (
+        sensors.select(
+            "sensor_id", "gauge", "gauge_km", "date_installed", "date_removed"
+        )
+        .join(rain_events, on="gauge")
+        .filter(
+            (pl.col("date_installed").cast(pl.Date) <= storm_start_et)
+            & (pl.col("date_removed").is_null()
+               | (pl.col("date_removed").cast(pl.Date) >= storm_end_et))
+        )
+        .join(first_last, on="sensor_id", how="left")
+        .with_columns(
+            pl.col("start_utc").is_between(pl.col("first_event"), pl.col("last_event"))
+            .fill_null(False).alias("within_record"),
+            storm_start_et.alias("storm_date"),
+        )
+    )
+
+    # Mark the pairs with a matching flood or event (left joins: at most one
+    # row per sensor and rain event, as the matches are made unique).
+    for df, name in [(floods, "flood"), (events, "any_event")]:
+        hit = (
+            match_rain_events(df, rain_events, lead_hours, lag_hours)
+            .drop_nulls("rain_event_id")
+            .select("sensor_id", pl.col("rain_event_id").alias("event_id"))
+            .unique()
+            .with_columns(pl.lit(True).alias(name))
+        )
+        pairs = pairs.join(hit, on=["sensor_id", "event_id"], how="left")
+    return pairs.with_columns(pl.col("flood", "any_event").fill_null(False))
+
+
+def tide_peak_offsets(floods, sensors, high_waters_df, max_hours):
+    """Return, per tidal sensor, how its flood peaks fall relative to gauge high water.
+
+    Each flood's peak (`peak_time`, UTC) is paired with the nearest high water
+    at the sensor's tide gauge, if one is within `max_hours` (float). The
+    offset is peak minus high water, in hours; a consistent offset means the
+    gauge tracks the site (METHODS.md, "Gauge tracks site").
+
+    `floods` has `sensor_id` and `peak_time`; `sensors` has `sensor_id`,
+    `sensor_name`, `tide_gauge` and `tide_gauge_km`; `high_waters_df` is
+    `high_waters` output (`station`, `time_utc`, `level_ft`).
+
+    Returns one row per sensor with `floods` (floods paired with a high
+    water), `median_offset_h` and `iqr_h` (the spread of the middle half of
+    the offsets).
+    """
+    hw = high_waters_df.rename(
+        {"station": "tide_gauge", "time_utc": "hw_time", "level_ft": "hw_level"}
+    ).sort("hw_time")
+    offsets = (
+        floods.join(
+            sensors.select("sensor_id", "sensor_name", "tide_gauge", "tide_gauge_km"),
+            on="sensor_id",
+        )
+        .sort("peak_time")
+        # Both sides are sorted by time; Polars can't verify that within each gauge.
+        .join_asof(hw, left_on="peak_time", right_on="hw_time", by="tide_gauge",
+                   strategy="nearest", tolerance=timedelta(hours=max_hours),
+                   check_sortedness=False)
+        .with_columns(
+            ((pl.col("peak_time") - pl.col("hw_time")).dt.total_minutes() / 60)
+            .alias("offset_h")
+        )
+    )
+    return (
+        offsets.drop_nulls("offset_h")
+        .group_by("sensor_id", "sensor_name", "tide_gauge", "tide_gauge_km")
+        .agg(
+            pl.len().alias("floods"),
+            pl.col("offset_h").median().round(2).alias("median_offset_h"),
+            (pl.col("offset_h").quantile(0.75) - pl.col("offset_h").quantile(0.25))
+            .round(2).alias("iqr_h"),
+        )
+    )
+
+
+def site_high_waters(sensors, high_waters_df, floods, events, rain_hourly,
+                     match_hours, dry_before_hours, wet_in):
+    """Return each tidal sensor's high waters, marked flooded, wet or dry.
+
+    One row per sensor and high water at its tide gauge from its install date
+    through its removal date (ET calendar dates, as in METHODS.md, "Watching a
+    rain event"). `flood` and `any_water` say whether a flood in `floods` or
+    any event in `events` at the sensor overlapped the window `match_hours`
+    either side (METHODS.md, "Flooded high water"). `dry` is True only if the
+    sensor's rain gauge reported every hour from `dry_before_hours` before to
+    `match_hours` after the high water and recorded less than `wet_in` inches
+    (METHODS.md, "Dry high water").
+
+    `sensors` has `sensor_id`, `sensor_name`, `tide_gauge`, `rain_gauge`,
+    `date_installed` and `date_removed`; `high_waters_df` is `high_waters`
+    output; `rain_hourly` is notebook 10's cleaned hourly record (`station`,
+    `time_utc`, `precip_in`, labelled by the hour's end); all are Polars
+    DataFrames. `match_hours` and `dry_before_hours` are floats in hours and
+    `wet_in` a float in inches.
+
+    Returns columns `sensor_id`, `sensor_name`, `tide_gauge`, `rain_gauge`,
+    `date_installed`, `date_removed`, `hw_time`, `hw_level`, `quality`,
+    `flood`, `any_water` and `dry`.
+    """
+    hw = high_waters_df.rename(
+        {"station": "tide_gauge", "time_utc": "hw_time", "level_ft": "hw_level"}
+    ).sort("hw_time")
+    hw_date_et = pl.col("hw_time").dt.convert_time_zone(NYC_TZ).dt.date()
+    site_hw = (
+        sensors.select("sensor_id", "sensor_name", "tide_gauge", "rain_gauge",
+                       "date_installed", "date_removed")
+        .join(hw, on="tide_gauge")
+        .filter((hw_date_et >= pl.col("date_installed").cast(pl.Date))
+                & (pl.col("date_removed").is_null()
+                   | (hw_date_et <= pl.col("date_removed").cast(pl.Date))))
+    )
+    site_hw = flag_high_waters(site_hw, floods, "flood", match_hours)
+    site_hw = flag_high_waters(site_hw, events, "any_water", match_hours)
+
+    # Rain from `dry_before_hours` before to `match_hours` after, up to the
+    # hour holding that time (hourly totals are labelled by the hour's end).
+    rain = window_totals(
+        site_hw.select(
+            "sensor_id", "hw_time", pl.col("rain_gauge").alias("gauge"),
+            (pl.col("hw_time") - pl.duration(hours=dry_before_hours)).alias("r0"),
+            (pl.col("hw_time") + pl.duration(minutes=round(match_hours * 60) + 60))
+            .alias("r1"),
+        ),
+        rain_hourly.rename({"station": "gauge"}), "gauge", "r0", "r1",
+    )
+    return site_hw.join(
+        rain.select(
+            "sensor_id", "hw_time",
+            (pl.col("total").fill_null(0) < wet_in)
+            .and_(pl.col("reported") == pl.col("expected")).alias("dry"),
+        ),
+        on=["sensor_id", "hw_time"],
+    )
+
+
+def minor_flood_thresholds(high_waters_df, low_waters_df, noaa_datums):
+    """Return NOAA's minor high-tide-flooding threshold at each tide gauge.
+
+    The threshold is 0.04 x great diurnal range + 0.50 m above mean higher
+    high water (MHHW) (Sweet et al. 2018; METHODS.md, "NOAA minor flood
+    threshold"). Where `noaa_datums` has the gauge (NOAA's published 1983-2001
+    datums: `station`, `mhhw_noaa`, `gt_noaa`, feet NAVD88) it gives NOAA's own
+    value, `noaa_published`. Every gauge also gets `formula_2020_26`, the same
+    formula on its own record: MHHW is the mean of each ET day's highest high
+    water, the great diurnal range MHHW minus the mean of each day's lowest
+    low water. That version sits higher by the sea-level rise since the epoch.
+
+    Returns one row per gauge with `mhhw_obs`, `mllw_obs`, `gt_obs`, the NOAA
+    columns, `noaa_published`, `formula_2020_26`, `threshold_ft` (NOAA's where
+    it exists, else the formula) and `threshold_source`, all in feet NAVD88.
+    """
+    ft_per_m = 3.28084
+
+    def daily_extreme(df, agg):
+        """Return the mean of each ET day's highest (or lowest) water per gauge."""
+        day = pl.col("time_utc").dt.convert_time_zone(NYC_TZ).dt.date()
+        return (df.with_columns(day.alias("d")).group_by("station", "d").agg(agg)
+                .group_by("station").agg(pl.col("level_ft").mean()))
+
+    obs = (
+        daily_extreme(high_waters_df, pl.col("level_ft").max())
+        .rename({"level_ft": "mhhw_obs"})
+        .join(daily_extreme(low_waters_df, pl.col("level_ft").min())
+              .rename({"level_ft": "mllw_obs"}), on="station")
+        .with_columns((pl.col("mhhw_obs") - pl.col("mllw_obs")).alias("gt_obs"))
+    )
+    return (
+        obs.join(noaa_datums, on="station", how="left")
+        .with_columns(
+            (pl.col("mhhw_noaa") + 0.04 * pl.col("gt_noaa") + 0.50 * ft_per_m)
+            .alias("noaa_published"),
+            (pl.col("mhhw_obs") + 0.04 * pl.col("gt_obs") + 0.50 * ft_per_m)
+            .alias("formula_2020_26"),
+        )
+        .with_columns(
+            pl.coalesce("noaa_published", "formula_2020_26").alias("threshold_ft"),
+            pl.when(pl.col("noaa_published").is_not_null())
+            .then(pl.lit("NOAA (from its published datums)"))
+            .otherwise(pl.lit("formula on 2020-26 record"))
+            .alias("threshold_source"),
+        )
+        .sort("station")
     )
 
 
