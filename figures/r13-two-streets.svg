@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 690" width="1090" height="690" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Conceptual sketch: two streets under the same rain, differing in contributing area, low-spot storage, inlet and sewer room, outfall level and sensor height</title>
+  <defs>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/>
+    </marker>
+  </defs>
+  <rect width="1090" height="690" fill="#ffffff"/>
+  <text x="20" y="26" fill="#555">Conceptual sketch, not to scale: two invented streets under the same rain, not real NYC streets or sewers</text>
+
+  <!-- Same rain over both streets -->
+  <g stroke="#4c8bd6" stroke-width="2">
+    <line x1="60" y1="46" x2="54" y2="62"/><line x1="120" y1="44" x2="114" y2="60"/><line x1="180" y1="48" x2="174" y2="64"/>
+    <line x1="240" y1="44" x2="234" y2="60"/><line x1="300" y1="46" x2="294" y2="62"/><line x1="360" y1="44" x2="354" y2="60"/>
+    <line x1="420" y1="48" x2="414" y2="64"/><line x1="480" y1="44" x2="474" y2="60"/>
+    <line x1="600" y1="46" x2="594" y2="62"/><line x1="660" y1="44" x2="654" y2="60"/><line x1="720" y1="48" x2="714" y2="64"/>
+    <line x1="780" y1="44" x2="774" y2="60"/><line x1="840" y1="46" x2="834" y2="62"/><line x1="900" y1="44" x2="894" y2="60"/>
+    <line x1="960" y1="48" x2="954" y2="64"/><line x1="1020" y1="44" x2="1014" y2="60"/>
+  </g>
+  <text x="545" y="86" text-anchor="middle" fill="#2b6cb0" font-weight="bold">the same rain falls on both streets</text>
+
+  <!-- ===================== Street A ===================== -->
+  <g transform="translate(0,0)">
+    <text x="20" y="116" font-size="15" font-weight="bold">Street A: a flood is recorded</text>
+
+    <!-- 1. Large paved contributing area: long slopes -->
+    <polyline points="20,150 200,230" fill="none" stroke="#555" stroke-width="3"/>
+    <polyline points="500,150 320,230" fill="none" stroke="#555" stroke-width="3"/>
+    <line x1="50" y1="160" x2="170" y2="212" stroke="#2b6cb0" stroke-width="6" marker-end="url(#arrb)"/>
+    <line x1="470" y1="160" x2="350" y2="212" stroke="#2b6cb0" stroke-width="6" marker-end="url(#arrb)"/>
+    <circle cx="40" cy="138" r="10" fill="#333"/><text x="40" y="143" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+    <text x="56" y="143" fill="#333">large paved area drains here</text>
+
+    <!-- 2. Deep low spot -->
+    <polygon points="200,230 320,230 300,300 220,300" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+    <polygon points="205,247 315,247 300,300 220,300" fill="#4c8bd6" fill-opacity="0.6"/>
+    <circle cx="352" cy="270" r="10" fill="#333"/><text x="352" y="275" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+    <text x="368" y="266" fill="#333">deep low spot:</text>
+    <text x="368" y="281" fill="#333">water collects here</text>
+
+    <!-- 5. Sensor close above the low spot -->
+    <line x1="150" y1="196" x2="150" y2="150" stroke="#777" stroke-width="3"/>
+    <line x1="150" y1="152" x2="232" y2="152" stroke="#777" stroke-width="3"/>
+    <rect x="224" y="152" width="18" height="12" fill="#ee6677" stroke="#333"/>
+    <line x1="233" y1="166" x2="233" y2="243" stroke="#ee6677" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <circle cx="262" cy="160" r="10" fill="#333"/><text x="262" y="165" text-anchor="middle" fill="#fff" font-weight="bold">5</text>
+    <text x="278" y="165" fill="#333">sensor hangs low:</text>
+    <text x="278" y="180" fill="#333">the water reaches it</text>
+
+    <!-- 3. Inlet and full sewer -->
+    <rect x="248" y="300" width="24" height="6" fill="#333"/>
+    <line x1="260" y1="308" x2="260" y2="350" stroke="#2b6cb0" stroke-width="3" marker-end="url(#arrb)"/>
+    <rect x="150" y="356" width="220" height="80" rx="10" fill="#e8ecf0" stroke="#555" stroke-width="2"/>
+    <rect x="152" y="362" width="216" height="72" rx="8" fill="#4c8bd6" fill-opacity="0.6"/>
+    <circle cx="130" cy="396" r="10" fill="#333"/><text x="130" y="401" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+    <text x="164" y="386" fill="#222">small inlet; sewer</text>
+    <text x="164" y="402" fill="#222">already full</text>
+
+    <!-- 4. Outfall under high water -->
+    <rect x="370" y="410" width="70" height="14" fill="#9aa5b1" stroke="#555"/>
+    <rect x="440" y="380" width="80" height="70" fill="#4c8bd6" fill-opacity="0.35"/>
+    <line x1="440" y1="380" x2="520" y2="380" stroke="#2b6cb0" stroke-width="2"/>
+    <line x1="372" y1="417" x2="430" y2="417" stroke="#2b6cb0" stroke-width="1.5" marker-end="url(#arrb)"/>
+    <circle cx="360" cy="466" r="10" fill="#333"/><text x="360" y="471" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+    <text x="376" y="466" fill="#333">outfall under high water</text>
+    <text x="376" y="481" fill="#333">empties slowly</text>
+  </g>
+
+  <!-- divider -->
+  <line x1="545" y1="100" x2="545" y2="500" stroke="#ccc" stroke-width="1.5"/>
+
+  <!-- ===================== Street B ===================== -->
+  <g transform="translate(560,0)">
+    <text x="20" y="116" font-size="15" font-weight="bold">Street B: no event is recorded</text>
+
+    <!-- 1. Small contributing area: short slopes -->
+    <polyline points="140,200 200,230" fill="none" stroke="#555" stroke-width="3"/>
+    <polyline points="380,200 320,230" fill="none" stroke="#555" stroke-width="3"/>
+    <line x1="150" y1="206" x2="182" y2="220" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#arrb)"/>
+    <line x1="370" y1="206" x2="338" y2="220" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#arrb)"/>
+    <circle cx="40" cy="138" r="10" fill="#333"/><text x="40" y="143" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+    <text x="56" y="143" fill="#333">small area drains here</text>
+
+    <!-- 2. Shallow dip -->
+    <polygon points="200,230 320,230 312,252 208,252" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+    <polygon points="204,242 316,242 312,252 208,252" fill="#4c8bd6" fill-opacity="0.6"/>
+    <circle cx="352" cy="260" r="10" fill="#333"/><text x="352" y="265" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+    <text x="368" y="256" fill="#333">shallow dip:</text>
+    <text x="368" y="271" fill="#333">little water collects</text>
+
+    <!-- 5. Sensor high above the low spot -->
+    <line x1="110" y1="214" x2="110" y2="150" stroke="#777" stroke-width="3"/>
+    <line x1="110" y1="152" x2="232" y2="152" stroke="#777" stroke-width="3"/>
+    <rect x="224" y="152" width="18" height="12" fill="#ee6677" stroke="#333"/>
+    <line x1="233" y1="166" x2="233" y2="200" stroke="#ee6677" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <line x1="160" y1="200" x2="300" y2="200" stroke="#ee6677" stroke-width="1" stroke-dasharray="2,3"/>
+    <text x="100" y="192" fill="#b03a48" font-size="12" text-anchor="end">ground under</text>
+    <text x="100" y="206" fill="#b03a48" font-size="12" text-anchor="end">the sensor</text>
+    <line x1="102" y1="200" x2="160" y2="200" stroke="#ee6677" stroke-width="1" stroke-dasharray="2,3"/>
+    <circle cx="262" cy="160" r="10" fill="#333"/><text x="262" y="165" text-anchor="middle" fill="#fff" font-weight="bold">5</text>
+    <text x="278" y="165" fill="#333">sensor over the sidewalk,</text>
+    <text x="278" y="180" fill="#333">high above the low spot:</text>
+    <text x="278" y="195" fill="#333">shallow water never reaches it</text>
+
+    <!-- 3. Inlet with room, sewer with room -->
+    <rect x="248" y="252" width="24" height="6" fill="#333"/>
+    <line x1="260" y1="260" x2="260" y2="350" stroke="#2b6cb0" stroke-width="5" marker-end="url(#arrb)"/>
+    <rect x="150" y="356" width="220" height="80" rx="10" fill="#e8ecf0" stroke="#555" stroke-width="2"/>
+    <rect x="152" y="410" width="216" height="24" rx="8" fill="#4c8bd6" fill-opacity="0.6"/>
+    <circle cx="130" cy="396" r="10" fill="#333"/><text x="130" y="401" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+    <text x="164" y="386" fill="#222">inlet takes the water;</text>
+    <text x="164" y="402" fill="#222">sewer has room</text>
+
+    <!-- 4. Free outfall -->
+    <rect x="370" y="410" width="70" height="14" fill="#9aa5b1" stroke="#555"/>
+    <rect x="440" y="440" width="80" height="20" fill="#4c8bd6" fill-opacity="0.35"/>
+    <line x1="372" y1="417" x2="470" y2="417" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#arrb)"/>
+    <circle cx="290" cy="476" r="10" fill="#333"/><text x="290" y="481" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+    <text x="306" y="476" fill="#333">outfall above the water</text>
+    <text x="306" y="491" fill="#333">empties freely</text>
+  </g>
+
+  <!-- Key: each control and how SWMM represents it -->
+  <line x1="20" y1="512" x2="1070" y2="512" stroke="#ccc" stroke-width="1"/>
+  <text x="20" y="534" font-weight="bold" fill="#333">How a SWMM model represents each difference (EPA Storm Water Management Model reference manuals)</text>
+  <text x="20" y="556" fill="#333"><tspan font-weight="bold">1</tspan>  Subcatchment area, imperviousness and depression storage (Rossman &amp; Huber 2016, ch. 3)</text>
+  <text x="20" y="576" fill="#333"><tspan font-weight="bold">2</tspan>  Ponded area above a node, where water that can't enter is stored (Rossman 2017, section 3.3)</text>
+  <text x="20" y="596" fill="#333"><tspan font-weight="bold">3</tspan>  Sewer: conduit capacity; a full pipe below surcharges the node (Rossman 2017, section 3.3). Inlet: SWMM 5.2's street and</text>
+  <text x="38" y="614" fill="#333">inlet objects (Rossman &amp; Simon 2022); in a model without them, runoff enters the node at whatever rate it arrives</text>
+  <text x="20" y="634" fill="#333"><tspan font-weight="bold">4</tspan>  Outfall boundary condition, such as a fixed or tidal water level (Rossman 2017, section 2.3)</text>
+  <text x="20" y="654" fill="#333"><tspan font-weight="bold">5</tspan>  No model equivalent: where FloodNet hangs its sensor. A model's node depth is not the depth the sensor reads</text>
+  <text x="38" y="672" fill="#333">(METHODS.md caveat 1).</text>
+</svg>
