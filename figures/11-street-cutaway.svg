@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" width="1060" height="540" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Conceptual cutaway of a city street in rain: where the water goes</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/>
+    </marker>
+  </defs>
+  <rect width="1060" height="540" fill="#ffffff"/>
+
+  <!-- ===== Panel A: along the street ===== -->
+  <text x="20" y="28" font-size="15" font-weight="bold">A. Along the street</text>
+  <text x="20" y="46" fill="#555">Conceptual sketch, not to scale and not a real street</text>
+
+  <!-- Rain -->
+  <g stroke="#4c8bd6" stroke-width="1.5">
+    <line x1="60" y1="70" x2="54" y2="84"/><line x1="110" y1="64" x2="104" y2="78"/>
+    <line x1="160" y1="72" x2="154" y2="86"/><line x1="230" y1="66" x2="224" y2="80"/>
+    <line x1="290" y1="74" x2="284" y2="88"/><line x1="350" y1="64" x2="344" y2="78"/>
+    <line x1="410" y1="72" x2="404" y2="86"/><line x1="470" y1="66" x2="464" y2="80"/>
+    <line x1="530" y1="74" x2="524" y2="88"/><line x1="580" y1="66" x2="574" y2="80"/>
+    <line x1="85" y1="96" x2="79" y2="110"/><line x1="200" y1="98" x2="194" y2="112"/>
+    <line x1="320" y1="100" x2="314" y2="114"/><line x1="440" y1="98" x2="434" y2="112"/>
+    <line x1="555" y1="100" x2="549" y2="114"/>
+  </g>
+  <text x="250" y="132" fill="#2b6cb0" font-weight="bold">rain: i (in/hr) falls on every surface</text>
+
+  <!-- Ground (below surface) -->
+  <polygon points="20,300 220,312 380,338 450,356 510,356 580,340 610,334 610,480 20,480" fill="#e9dfcf"/>
+  <!-- Surface line -->
+  <polyline points="20,300 220,312 380,338 450,356 510,356 580,340 610,334" fill="none" stroke="#555" stroke-width="3"/>
+
+  <!-- Building -->
+  <rect x="40" y="170" width="150" height="134" fill="#c9c9c9" stroke="#777"/>
+  <g fill="#e8eef6" stroke="#999">
+    <rect x="58" y="190" width="24" height="26"/><rect x="102" y="190" width="24" height="26"/><rect x="146" y="190" width="24" height="26"/>
+    <rect x="58" y="236" width="24" height="26"/><rect x="102" y="236" width="24" height="26"/><rect x="146" y="236" width="24" height="26"/>
+  </g>
+  <!-- Downspout -->
+  <polyline points="190,172 198,172 198,306" fill="none" stroke="#666" stroke-width="3"/>
+  <line x1="198" y1="240" x2="198" y2="296" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrb)"/>
+  <text x="40" y="146" fill="#333">roofs, sidewalks, roadway: paved,</text>
+  <text x="40" y="162" fill="#333">so almost all rain runs off</text>
+
+  <!-- Depression storage puddle -->
+  <ellipse cx="250" cy="317" rx="16" ry="3.5" fill="#7fb2e5"/>
+  <line x1="250" y1="313" x2="262" y2="288" stroke="#333" marker-start="url(#arr)"/>
+  <text x="214" y="268" fill="#333">small dips</text>
+  <text x="214" y="282" fill="#333">fill first</text>
+
+  <!-- Tree pit -->
+  <rect x="300" y="319" width="26" height="8" fill="#8b6b3d"/>
+  <line x1="313" y1="320" x2="313" y2="286" stroke="#4d7a3a" stroke-width="3"/>
+  <circle cx="313" cy="276" r="16" fill="#6fa35a"/>
+  <line x1="313" y1="332" x2="313" y2="356" stroke="#2b6cb0" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrb)"/>
+  <text x="262" y="374" fill="#333">a little soaks in</text>
+
+  <!-- Runoff arrows along the gutter -->
+  <line x1="340" y1="326" x2="400" y2="338" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#arrb)"/>
+  <line x1="545" y1="342" x2="525" y2="349" stroke="#2b6cb0" stroke-width="2.5" marker-end="url(#arrb)"/>
+  <text x="336" y="314" fill="#2b6cb0">runoff</text>
+
+  <!-- Ponded water -->
+  <polygon points="386,340 450,356 510,356 574,340" fill="#4c8bd6" fill-opacity="0.55"/>
+  <line x1="386" y1="340" x2="574" y2="340" stroke="#2b6cb0" stroke-width="1.5"/>
+
+  <!-- Inlet and lead pipe -->
+  <rect x="470" y="352" width="24" height="5" fill="#333"/>
+  <rect x="476" y="357" width="12" height="76" fill="#9aa5b1" stroke="#555"/>
+  <line x1="482" y1="362" x2="482" y2="420" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrb)"/>
+
+  <!-- Sewer main -->
+  <rect x="20" y="433" width="590" height="22" fill="#9aa5b1" stroke="#555"/>
+  <line x1="420" y1="444" x2="600" y2="444" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrb)"/>
+  <text x="30" y="449" fill="#222">sewer pipe</text>
+  <text x="498" y="395" fill="#333">inlet takes water</text>
+  <text x="498" y="410" fill="#333">up to its capacity</text>
+
+  <!-- Sensor pole -->
+  <line x1="420" y1="347" x2="420" y2="200" stroke="#555" stroke-width="4"/>
+  <line x1="420" y1="206" x2="446" y2="206" stroke="#555" stroke-width="3"/>
+  <rect x="440" y="206" width="16" height="14" fill="#f2a900" stroke="#555"/>
+  <line x1="448" y1="222" x2="448" y2="338" stroke="#f2a900" stroke-width="2" stroke-dasharray="5,4"/>
+  <text x="462" y="196" fill="#333">FloodNet sensor: measures the</text>
+  <text x="462" y="211" fill="#333">distance down to the surface</text>
+  <text x="462" y="226" fill="#333">below it, every minute</text>
+
+  <!-- Ponding label -->
+  <line x1="520" y1="348" x2="585" y2="300" stroke="#333" marker-start="url(#arr)"/>
+  <text x="560" y="262" fill="#2b6cb0" font-weight="bold">what the inlet can't</text>
+  <text x="560" y="278" fill="#2b6cb0" font-weight="bold">take ponds here</text>
+  <text x="560" y="294" fill="#2b6cb0" font-weight="bold">(stored on the street)</text>
+
+  <!-- ===== Panel B: across the street at the sensor ===== -->
+  <g transform="translate(100,0)">
+  <line x1="640" y1="60" x2="640" y2="500" stroke="#ddd"/>
+  <text x="660" y="28" font-size="15" font-weight="bold">B. Across the street, at the sensor</text>
+  <text x="660" y="46" fill="#555">Most sensors hang over the sidewalk</text>
+
+  <!-- Ground across: sidewalk, curb, gutter, crowned roadway -->
+  <polygon points="660,300 790,300 790,336 800,340 940,322 940,480 660,480" fill="#e9dfcf"/>
+  <polyline points="660,300 790,300 790,336 800,340 940,322" fill="none" stroke="#555" stroke-width="3"/>
+  <!-- Water in gutter and roadway -->
+  <polygon points="790,318 790,336 800,340 940,322 940,318" fill="#4c8bd6" fill-opacity="0.55"/>
+  <line x1="790" y1="318" x2="940" y2="318" stroke="#2b6cb0" stroke-width="1.5"/>
+  <text x="815" y="368" fill="#333">roadway and gutter</text>
+  <text x="680" y="320" fill="#333">sidewalk</text>
+  <text x="796" y="296" fill="#333">curb</text>
+
+  <!-- Pole and sensor over sidewalk -->
+  <line x1="700" y1="300" x2="700" y2="150" stroke="#555" stroke-width="4"/>
+  <line x1="700" y1="156" x2="740" y2="156" stroke="#555" stroke-width="3"/>
+  <rect x="734" y="156" width="16" height="14" fill="#f2a900" stroke="#555"/>
+  <line x1="742" y1="172" x2="742" y2="298" stroke="#f2a900" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Offset arrow -->
+  <line x1="770" y1="302" x2="770" y2="338" stroke="#c0392b" stroke-width="1.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <line x1="760" y1="340" x2="800" y2="340" stroke="#c0392b" stroke-dasharray="3,3"/>
+  <text x="660" y="405" fill="#c0392b">offset: the ground under the sensor sits</text>
+  <text x="660" y="421" fill="#c0392b">above the lowest point nearby. Water must</text>
+  <text x="660" y="437" fill="#c0392b">rise this far before the sensor sees it, and</text>
+  <text x="660" y="453" fill="#c0392b">the low point is deeper than the reading.</text>
+  </g>
+
+  <text x="20" y="520" fill="#555" font-size="12">Original drawing for this tutorial, after the drainage elements described in the EPA SWMM manuals (Rossman 2017, Fig 1-1; Rossman &amp; Simon 2022, Fig 3-7, 3-8)</text>
+  <text x="20" y="535" fill="#555" font-size="12">and FloodNet's description of its sensors. Not to scale.</text>
+</svg>

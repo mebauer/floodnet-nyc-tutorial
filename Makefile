@@ -3,8 +3,7 @@
 #   make notebooks  re-run every notebook after 00 on the data already in data/
 #   make refresh    download new data (notebook 00), then re-run the rest
 
-# Numbered tutorials first, then the advanced notebooks (A1, A2), which use their data.
-NOTEBOOKS := $(sort $(wildcard [0-9][0-9]-*.ipynb)) $(sort $(wildcard A[0-9]-*.ipynb))
+NOTEBOOKS := $(sort $(wildcard [0-9][0-9]-*.ipynb))
 ANALYSIS  := $(filter-out 00-%,$(NOTEBOOKS))
 JUPYTER   ?= jupyter
 EXECUTE    = $(JUPYTER) nbconvert --to notebook --execute --inplace
