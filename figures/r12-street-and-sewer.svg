@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 520" width="1090" height="520" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Conceptual sketch: a street over a sewer, in two states (rate-limited and storage-limited flooding)</title>
+  <defs>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/>
+    </marker>
+  </defs>
+  <rect width="1060" height="520" fill="#ffffff"/>
+  <text x="20" y="26" fill="#555">Conceptual sketch, not to scale: this notebook's invented street drawn as two buckets, not a real street or NYC's sewers</text>
+
+  <!-- ===================== Panel A: rate-limited ===================== -->
+  <g transform="translate(0,0)">
+    <text x="20" y="58" font-size="15" font-weight="bold">A. Rate-limited: the inlet is the bottleneck</text>
+    <text x="20" y="76" fill="#555">The sewer still has room. The street floods because rain</text>
+    <text x="20" y="92" fill="#555">arrives faster than the inlet can take it.</text>
+
+    <!-- Rain -->
+    <g stroke="#4c8bd6" stroke-width="2">
+      <line x1="80" y1="106" x2="74" y2="122"/><line x1="120" y1="104" x2="114" y2="120"/><line x1="160" y1="108" x2="154" y2="124"/>
+      <line x1="200" y1="104" x2="194" y2="120"/><line x1="240" y1="106" x2="234" y2="122"/><line x1="280" y1="104" x2="274" y2="120"/>
+      <line x1="320" y1="108" x2="314" y2="124"/><line x1="360" y1="104" x2="354" y2="120"/><line x1="400" y1="106" x2="394" y2="122"/>
+      <line x1="100" y1="124" x2="94" y2="140"/><line x1="180" y1="126" x2="174" y2="142"/><line x1="260" y1="124" x2="254" y2="140"/>
+      <line x1="340" y1="126" x2="334" y2="142"/><line x1="420" y1="124" x2="414" y2="140"/>
+    </g>
+    <text x="440" y="118" fill="#2b6cb0" font-weight="bold">intense rain</text>
+
+    <!-- Paved contributing area draining to the low spot -->
+    <polyline points="60,160 180,200" fill="none" stroke="#555" stroke-width="3"/>
+    <polyline points="420,160 300,200" fill="none" stroke="#555" stroke-width="3"/>
+    <line x1="80" y1="158" x2="160" y2="186" stroke="#2b6cb0" stroke-width="5" marker-end="url(#arrb)"/>
+    <line x1="400" y1="158" x2="320" y2="186" stroke="#2b6cb0" stroke-width="5" marker-end="url(#arrb)"/>
+    <text x="40" y="190" fill="#2b6cb0">runoff arriving</text>
+
+    <!-- Street low spot (bucket 1) -->
+    <polygon points="180,200 300,200 290,250 190,250" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+    <polygon points="183,214 297,214 290,250 190,250" fill="#4c8bd6" fill-opacity="0.6"/>
+    <text x="310" y="226" fill="#333">water piles up</text>
+    <text x="310" y="241" fill="#333">on the street</text>
+
+    <!-- Inlet: thick flow (running at capacity) -->
+    <rect x="228" y="250" width="24" height="6" fill="#333"/>
+    <line x1="240" y1="258" x2="240" y2="312" stroke="#2b6cb0" stroke-width="7" marker-end="url(#arrb)"/>
+    <text x="262" y="280" fill="#333">inlet runs at its capacity</text>
+    <text x="262" y="295" fill="#333">(the most it can take)</text>
+
+    <!-- Sewer (bucket 2), partly full -->
+    <rect x="130" y="318" width="220" height="96" rx="10" fill="#e8ecf0" stroke="#555" stroke-width="2"/>
+    <rect x="132" y="374" width="216" height="38" rx="8" fill="#4c8bd6" fill-opacity="0.6"/>
+    <text x="146" y="346" fill="#222">sewer: room to spare</text>
+
+    <!-- Outfall -->
+    <rect x="350" y="388" width="70" height="14" fill="#9aa5b1" stroke="#555"/>
+    <line x1="352" y1="395" x2="470" y2="395" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#arrb)"/>
+    <text x="360" y="428" fill="#333">outfall empties the sewer,</text>
+    <text x="360" y="443" fill="#333">slower than the inlet fills it</text>
+
+    <!-- Signature -->
+    <text x="20" y="480" font-weight="bold" fill="#333">Signature at the sensor:</text>
+    <text x="20" y="498" fill="#333">a sharp peak just after the burst; it drains once the burst eases</text>
+  </g>
+
+  <!-- divider -->
+  <line x1="530" y1="44" x2="530" y2="505" stroke="#ccc" stroke-width="1.5"/>
+
+  <!-- ===================== Panel B: storage-limited ===================== -->
+  <g transform="translate(540,0)">
+    <text x="20" y="58" font-size="15" font-weight="bold">B. Storage-limited: the sewer is full</text>
+    <text x="20" y="76" fill="#555">The rain is moderate enough for the inlet to take,</text>
+    <text x="20" y="92" fill="#555">but the sewer has no room left.</text>
+
+    <!-- Rain (lighter) -->
+    <g stroke="#4c8bd6" stroke-width="1.3">
+      <line x1="80" y1="106" x2="76" y2="120"/><line x1="140" y1="106" x2="136" y2="118"/><line x1="200" y1="108" x2="196" y2="122"/>
+      <line x1="260" y1="106" x2="256" y2="118"/><line x1="320" y1="108" x2="316" y2="122"/><line x1="380" y1="106" x2="376" y2="118"/>
+      <line x1="110" y1="126" x2="106" y2="138"/><line x1="230" y1="128" x2="226" y2="140"/><line x1="350" y1="126" x2="346" y2="138"/>
+    </g>
+    <text x="410" y="118" fill="#2b6cb0" font-weight="bold">moderate rain,</text>
+    <text x="410" y="134" fill="#2b6cb0" font-weight="bold">for a long time</text>
+
+    <polyline points="60,160 180,200" fill="none" stroke="#555" stroke-width="3"/>
+    <polyline points="420,160 300,200" fill="none" stroke="#555" stroke-width="3"/>
+    <line x1="80" y1="158" x2="160" y2="186" stroke="#2b6cb0" stroke-width="3" marker-end="url(#arrb)"/>
+    <line x1="400" y1="158" x2="320" y2="186" stroke="#2b6cb0" stroke-width="3" marker-end="url(#arrb)"/>
+    <text x="40" y="190" fill="#2b6cb0">runoff arriving</text>
+
+    <polygon points="180,200 300,200 290,250 190,250" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+    <polygon points="183,214 297,214 290,250 190,250" fill="#4c8bd6" fill-opacity="0.6"/>
+    <text x="310" y="226" fill="#333">water piles up</text>
+    <text x="310" y="241" fill="#333">on the street</text>
+
+    <!-- Inlet: thin flow (only what the outfall empties) -->
+    <rect x="228" y="250" width="24" height="6" fill="#333"/>
+    <line x1="240" y1="258" x2="240" y2="312" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#arrb)"/>
+    <text x="262" y="280" fill="#333">inlet takes only what</text>
+    <text x="262" y="295" fill="#333">the outfall makes room for</text>
+
+    <!-- Sewer full -->
+    <rect x="130" y="318" width="220" height="96" rx="10" fill="#e8ecf0" stroke="#555" stroke-width="2"/>
+    <rect x="132" y="320" width="216" height="92" rx="8" fill="#4c8bd6" fill-opacity="0.6"/>
+    <text x="146" y="346" fill="#222">sewer: full</text>
+    <text x="146" y="364" fill="#222" font-size="11">pipes surcharged, water up to</text>
+    <text x="146" y="378" fill="#222" font-size="11">the ground (SWMM: the node floods)</text>
+
+    <rect x="350" y="388" width="70" height="14" fill="#9aa5b1" stroke="#555"/>
+    <line x1="352" y1="395" x2="470" y2="395" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#arrb)"/>
+    <text x="360" y="428" fill="#333">outfall still empties at</text>
+    <text x="360" y="443" fill="#333">its own, slower rate</text>
+
+    <text x="20" y="480" font-weight="bold" fill="#333">Signature at the sensor:</text>
+    <text x="20" y="498" fill="#333">a late start, a long rise, a slow end set by the outfall</text>
+  </g>
+</svg>

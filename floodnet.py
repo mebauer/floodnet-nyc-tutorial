@@ -97,6 +97,18 @@ TIDE_GAUGES = [
     ("01311145", "East Rockaway Inlet at Atlantic Beach", "USGS", 40.59297, -73.73736),
 ]
 
+# The invented street of notebooks 11 and 12: round illustrative values with no
+# grounded basis, not measurements of any street (METHODS.md, "Toy street").
+TOY_STREET = {
+    "area_acres": 1.0,     # contributing area, acres (1 acre = 43,560 ft²)
+    "runoff_share": 0.9,   # share of rain that runs off a mostly paved area
+    "inlet_cfs": 1.0,      # most the inlet can take, ft³/s
+    "pond_ft2": 2_000,     # area of the low spot where water collects, ft²
+}
+
+# 1 in/hr of rain on 1 acre is about 1.008 ft³/s.
+CFS_PER_ACRE_IN_HR = 43_560 / 12 / 3600
+
 
 # ===========================================================================
 # Data I/O (NYC Open Data)
@@ -2190,6 +2202,77 @@ def wilson_interval(k, n, z=1.96):
         centre = (p + z**2 / (2 * n)) / (1 + z**2 / n)
         half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / (1 + z**2 / n)
     return centre - half, centre + half
+
+
+def toy_street(rain_in_hr, area_acres=TOY_STREET["area_acres"],
+               runoff_share=TOY_STREET["runoff_share"],
+               inlet_cfs=TOY_STREET["inlet_cfs"], pond_ft2=TOY_STREET["pond_ft2"],
+               step_s=60, sewer_ft3=None, outfall_cfs=None, sewer_start_share=0.0):
+    """Run the invented street's water balance, one time step at a time.
+
+    A synthetic teaching model (METHODS.md, "Toy street"), not a model of any
+    real street. Runoff (`runoff_share` x rain x `area_acres`) arrives the
+    moment rain falls; an inlet takes it up to `inlet_cfs` (ft³/s); what it
+    can't take is stored in a flat-bottomed low spot of `pond_ft2` (ft²).
+    `rain_in_hr` (array-like of float) is the rain intensity in each step of
+    `step_s` seconds (int), in in/hr; the other parameters are floats.
+
+    With `sewer_ft3` (float, ft³) and `outfall_cfs` (float, ft³/s) given, the
+    inlet drains into a sewer that holds `sewer_ft3` and empties at up to
+    `outfall_cfs`; it starts `sewer_start_share` full (float, 0 to 1). The
+    inlet then takes no more than the sewer has room for. Without them the
+    sewer is left out, as in notebook 11. Raises `ValueError` if only one of
+    the two is given, if `sewer_start_share` is outside 0 to 1, or if it is
+    set without a sewer.
+
+    Returns a tuple of numpy arrays: inflow and inlet flow (ft³/s) during each
+    step, and the water stored on the street (ft³), its depth in the low spot
+    (in) and the water in the sewer (ft³, zeros without a sewer) at the end of
+    each step.
+    """
+    if (sewer_ft3 is None) != (outfall_cfs is None):
+        raise ValueError("Give both sewer_ft3 and outfall_cfs, or neither.")
+    if not 0 <= sewer_start_share <= 1:
+        raise ValueError("sewer_start_share must be between 0 and 1.")
+    if sewer_ft3 is None and sewer_start_share:
+        raise ValueError("sewer_start_share needs a sewer (sewer_ft3 and outfall_cfs).")
+    rain = np.asarray(rain_in_hr, dtype=float)
+    q_in = runoff_share * rain * area_acres * CFS_PER_ACRE_IN_HR
+    q_out, volume, sewer = np.zeros_like(q_in), np.zeros_like(q_in), np.zeros_like(q_in)
+    stored = 0.0
+    in_sewer = sewer_start_share * sewer_ft3 if sewer_ft3 is not None else 0.0
+    for k, inflow in enumerate(q_in):
+        # The inlet takes up to its capacity, but no more than the water that is there.
+        q_out[k] = min(inlet_cfs, stored / step_s + inflow)
+        if sewer_ft3 is not None:
+            # Nor more than the sewer has room for, counting what it empties
+            # this step.
+            room_cfs = (sewer_ft3 - in_sewer) / step_s + outfall_cfs
+            q_out[k] = min(q_out[k], room_cfs)
+            emptied = min(outfall_cfs, in_sewer / step_s + q_out[k])
+            in_sewer = in_sewer + (q_out[k] - emptied) * step_s
+            in_sewer = min(max(in_sewer, 0.0), sewer_ft3)  # no rounding past the ends
+        # The street's store can't round below empty.
+        stored = max(stored + (inflow - q_out[k]) * step_s, 0.0)
+        volume[k] = stored
+        sewer[k] = in_sewer
+    return q_in, q_out, volume, volume / pond_ft2 * 12, sewer
+
+
+def triangle_storm(total_in, duration_min, length_min=180):
+    """Return a one-minute rain series (in/hr) for a storm that rises and falls evenly.
+
+    A synthetic storm for the toy street (METHODS.md, "Toy street"):
+    `total_in` (float) inches over `duration_min` (int) minutes, peaking
+    halfway, in a series `length_min` (int) minutes long. Raises `ValueError`
+    if the storm doesn't fit in the series.
+    """
+    if duration_min > length_min:
+        raise ValueError("duration_min must not exceed length_min.")
+    t = np.arange(length_min)
+    peak_in_hr = 2 * total_in / (duration_min / 60)
+    return np.interp(t, [0, duration_min / 2, duration_min], [0, peak_in_hr, 0],
+                     right=0)
 
 
 # ===========================================================================
