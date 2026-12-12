@@ -1,10 +1,17 @@
 # IMPOSSIBLE — FloodNet research moonshots
 
-> A living research agenda and experiment ledger. Not a delivery roadmap, a claim of feasibility, or an instruction to implement every idea.
+> A living list of ambitious tasks, what agents tried, and the checks that failed. Not a delivery roadmap, a claim of feasibility, or an instruction to implement every idea.
 
 ## Purpose and inspiration
 
-This document is inspired by Addy Osmani’s article [Your ambition is your agent’s bottleneck](https://x.com/addyosmani/status/2128026328871952420). The idea is to challenge inherited assumptions about what is feasible with increasingly capable AI agents, test ambitious objectives empirically, and record failed attempts so they can be revisited as models, tools, data and verification methods improve. The original X article has not been independently verified for this document; this framing follows the earlier discussion of it.
+This document follows Addy Osmani's essay [Your Ambition is your Agent's Bottleneck](https://x.com/addyosmani/article/2128026328871952420) (2 December 2026). Its advice: "Keep an IMPOSSIBLE.md in your repo: what your agent tried and failed at, with the task, the prompt, the context and the check that failed." Four of its ideas shape this file:
+
+- **Start with the hardest version you can check.** "You can skip rungs, but you can't skip the checks."
+- **Give the agent the goal, not the steps:** "the goal, along with guardrails, a clear definition of done and a way to check its work."
+- **There are two estimates to get past, yours and the model's.** Models learned from cautious human writing and can be "modest about scope". The impossible list "tests both estimates, yours and the model's, against what actually happened."
+- **Many impossible things are underspecified.** When the next model comes out, rerun the list with "a better input and a better check".
+
+The file has two parts. **Ambitious tasks with checks** come first: each names its check before work starts, so an attempt ends either in a pass or in a ledger entry that says which check failed. **Moonshots** come second: longer-range questions, many of which nobody can check yet. The tasks are the parts of the moonshots that can be checked now.
 
 For FloodNet, the central question is not merely what analyses can be performed with flood sensor data, but what previously unobservable urban hydraulic processes might become observable through distributed measurements.
 
@@ -31,7 +38,7 @@ Do not prematurely constrain ambition based on assumptions about what agents can
 
 Expand ambition continuously. Discover limitations empirically. Maintain scientific rigor throughout.
 
-This is a FloodNet-specific adaptation of Osmani's philosophy, not a literal reproduction of his template. Educational notebooks remain governed by progressive learning and the simplest defensible method; exploratory research may challenge the capability frontier without relaxing scientific standards or automatically expanding project scope.
+This is a FloodNet-specific adaptation of Osmani's philosophy, not a literal reproduction of his template. He writes for product teams, whose checks are tests, revert rates and kill dates. In research, the checks are data the agent never saw: storms withheld from it, predictions frozen before FloodNet publishes the outcome, synthetic systems whose answer key the agent can't read, and faults planted in a copy of the data. Passing a check shows the task met its stated standard. It doesn't establish the science beyond that standard. Educational notebooks remain governed by progressive learning and the simplest defensible method; exploratory research may challenge the capability frontier without relaxing scientific standards or automatically expanding project scope.
 
 ## How to use this file
 
@@ -41,6 +48,11 @@ This is a FloodNet-specific adaptation of Osmani's philosophy, not a literal rep
 - Record failed and successful experiments, including the original prompt, execution context, model/tool version, data provenance, code revision and evidence. Revisit when a specific blocker changes.
 - Do not mark an idea impossible merely because one agent failed. Conversely, do not declare a scientific breakthrough because an agent produced convincing code or maps.
 - Prefer useful partial results and quantified uncertainty over unsupported claims of complete solutions.
+- Before an attempt, try the essay's divide-by-30 exercise: ask what it would take to finish in a day instead of a month. The answers fall into three groups, as in the essay's SSO example. Here, real constraints include data access and outside review; assumed constraints are steps that exist only because building used to be slow; missing verification is checks we don't have yet. Build the missing checks first; [Checks we don't have yet](#checks-we-dont-have-yet) lists the known ones.
+- Write down both estimates before starting, ours and the model's: can it be done, and how long will it take. The ledger compares them with what happened.
+- Set a stopping condition or kill date before starting, as the essay does for experiments.
+- Watch one slop signal. The essay uses revert rate. Here, use the share of recorded results later overturned by an independent check or review. If it climbs, build the checks before attempting a bigger task. Also note whether each attempt stopped at its kill date: a kill date that isn't kept is no check.
+- Attempt one task at a time: the one that would teach the most about what the agent can do. Record the choice and why in the ledger before starting.
 
 ## Research status
 
@@ -57,7 +69,149 @@ Statuses describe evidence recorded in this document, not inherent feasibility. 
 
 **Unattempted does not mean impossible.** A failed attempt does not establish universal impossibility; a successful subtask does not establish that an entire moonshot has been achieved.
 
+The ledger uses its own statuses (proposed, attempted, blocked, partially supported, supported, falsified) for the result of one attempt. The statuses above summarize all the attempts recorded for a task or moonshot. A falsified hypothesis leaves the task Attempted or Partially achieved; it doesn't make it Blocked.
+
+## Ambitious tasks with checks
+
+Each task is the hardest version of a moonshot fragment that can be checked with data that exists today or can be generated. Each names its goal, its check, what counts as done, and the guardrails that keep a pass from being read as more than it is. The check is fixed before the attempt. If it fails, record the task, prompt, context and failed check in the [experiment ledger](#experiment-ledger). Listing a task here doesn't schedule it or widen the project's scope.
+
+| Task | Moonshots it tests | Check | New data or tools needed |
+|---|---|---|---|
+| T1. Blind storm-response prediction | 17; 3 in its harder version | Predictions frozen before FloodNet publishes the storm | None beyond the existing rain gauges |
+| T2. Tide-only flood calendar | 5 | Predictions frozen months ahead from published tide predictions | NOAA tide predictions (scope review first) |
+| T3. Rainfall recovered from floods | 12 | A rain gauge withheld from the agent | None |
+| T4. Drainage tomography in a synthetic city | 1, 12, 17, 19 | Answer key the agent can't read | EPA SWMM (scope review first) |
+| T5. Planted changes in real hydrographs | 11, 13 | List of planted changes the agent can't read | None |
+| T6. Rank sensors before they are installed | 8, 10 | Records of sensors installed after a cutoff | Terrain data (scope review first) |
+| T7. Investigate every storm in a season, with planted faults | 9 | Planted faults and claims audited against METHODS.md | None |
+
+**Keeping the checks blind.** A check is only blind if the agent truly can't see the outcome:
+
+- **Prospective tasks (T1, T2):** the agent gets no access to FloodNet's live dashboard or any other real-time feed, which show floods within minutes. Freeze before the storm's rain ends, or record in the ledger how live access was blocked.
+- **Freezing:** the freeze needs a timestamp from outside the repo, because a local commit date can be set to anything and the agent can edit the ledger. Use a pushed commit or an emailed hash.
+- **Answer keys (T4, T5, T7):** the generating process keeps the key where the solving agent's shell can't reach it, such as another account or machine, or an encrypted file whose key the solver never has.
+- **Public originals (T3, T5, T6, T7):** the hidden data is public, and the original is in the repo's `data/`, so comparing against it would reveal the answer. The solving agent works outside the repo, in a fresh folder holding only the prepared copy and the code it needs, with no git history (which would give `data/` back) and no network access.
+
+### T1. Blind storm-response prediction
+
+**Status:** Unattempted
+
+**Goal:** For each rain event at the project's gauges, predict the probability that each watching non-tidal sensor records a flood (≥ 4 in), using only gauge rain and the FloodNet record available before the storm. Freeze the predictions before FloodNet publishes the storm's events.
+
+**Check:** A prospective test. Freeze the prediction file before the outcome exists, with a timestamp from outside the repo, as set out in [Keeping the checks blind](#ambitious-tasks-with-checks). Score after the storm is published and at least one more refresh has passed (caveat 8). Use the Brier score and a reliability diagram. Compare with two baselines: each sensor's past flood rate within the storm's rain band, and a per-sensor threshold on the wettest hour.
+
+**Done:** Beats both baselines over a predeclared number of storms, with an interval from resampling whole storms, not sensor–storm pairs.
+
+**Guardrails:** "No event recorded" is not a dry outcome (caveat 6), so predeclare which sensor–storm pairs are scored, for example sensors with recorded events both before and after the storm. Rain at the gauge is not rain at the sensor (caveat 12). Because it uses the storm's observed rain, this is a prediction that is blind only to FloodNet's outcome, not a forecast. The harder version, a true forecast that tests moonshot 3, uses rain forecasts or radar issued before the storm, which needs a scope review for the new dataset.
+
+### T2. Tide-only flood calendar
+
+**Status:** Unattempted
+
+**Goal:** From NOAA's published astronomical tide predictions, plus any mean-sea-level term declared before the attempt, predict the ET dates on which each tidal sensor will flood during the next three months.
+
+**Check:** A prospective test, frozen as in T1. Score on tidal flood days with the Brier score. Compare with the sensor's past flood-day rate by month, and with notebook 14's street flood level applied to the predicted high waters. That flood level was measured in observed gauge levels, which include surge, so this baseline is biased when applied to predicted tides; report it as such.
+
+**Done:** Calibrated, and beats the monthly baseline across the tidal sensors whose gauge tracks the site.
+
+**Guardrails:** Surge and rain will cause misses that the tide can't predict, so report dry high waters separately. A tide gauge is not the street (caveat 14). A day with no recorded event is not a dry day (caveat 6); predeclare which sensor-days are scored, as in T1. Astronomical predictions leave out the seasonal and monthly mean-sea-level anomaly, often a few tenths of a foot, and the sea-level rise since their 1983–2001 epoch. Either can move a high water across a street's flood level. If the method adds a mean-sea-level term, that term is part of what is tested. USGS gauges have no published predictions, so an attempt that covers their sensors must make its own harmonic predictions from the past record, and those count as part of the method being tested.
+
+### T3. Rainfall recovered from floods
+
+**Status:** Unattempted
+
+**Goal:** Withhold one rain gauge. Estimate its hourly rainfall during storms from FloodNet hydrographs and the remaining gauges.
+
+**Check:** The withheld gauge's record. Floods are a censored signal of rain: a sensor responds only once rain passes its site's threshold, and says nothing below it. So score what floods can carry, rain onset and whether the wettest hour passed a predeclared depth, against two baselines: inverse-distance weighting of the remaining gauges, and the nearest remaining gauge. Report the share of storm-hours in which no nearby sensor responded. Rotate through every gauge with a predeclared minimum of sensors nearby.
+
+**Done:** Beats both baselines across a predeclared set of storms and across the rotation.
+
+**Guardrails:** The gauge has its own errors (caveat 13), so the check measures agreement with the gauge, not truth. Mounting height changes when a sensor first registers water (caveat 1). Some gauges have few sensors near them; report which.
+
+### T4. Drainage tomography in a synthetic city
+
+**Status:** Unattempted
+
+**Goal:** A separate process builds a synthetic catchment in EPA SWMM with known parameters, including inlet capacity, pipe sizes, a partial blockage and a tidal outfall. It generates hydrographs at chosen nodes, with FloodNet's 10 mm event threshold, noise, gaps and offsets like caveat 1's. The solving agent gets only the hydrographs, the rain, the network layout and the tidal outfall's water-level series. It must estimate the parameters with intervals and say which ones it cannot identify.
+
+**Check:** An answer key kept where the solving agent can't read it. Judge identifiability against an independent sensitivity or profile-likelihood analysis run by the generating process.
+
+**Done:** Across a predeclared batch of synthetic cities, the intervals cover the truth at their stated rate, and every non-identifiable parameter is flagged. A second batch is generated with a different model structure from the one the solver assumes, for example dual drainage or different surface routing, and the attempt reports how far coverage drops. Without that batch, the test is an identical-twin experiment and flatters the method. The extension (moonshot 19): choose extra sensor sites and compare the uncertainty they remove with a hazard-only placement.
+
+**Guardrails:** A pass shows what the method can recover when the model's structure is right. It says nothing about NYC's sewers.
+
+### T5. Planted changes in real hydrographs
+
+**Status:** Unattempted
+
+**Goal:** A separate process plants changes in a copy of the real FloodNet record. From a random date, chosen sensors drain more slowly by a set factor, or start flooding at lower rain. Other sensors are left untouched. The agent finds which sensors changed, when, and by how much.
+
+**Check:** The list of planted changes. Report the detection rate by change size, the false-alarm rate and the timing error. Compare with a simple before-and-after comparison of each sensor's median drain time. The real record already holds changes (replacements under caveat 9, the 5-minute sampling before November 2021 under caveat 2, maintenance), so a detection on an "untouched" sensor may be real. Plant the changes in a copy whose storms have been randomly reordered in time, which removes real trends, and count false alarms there. Planted hydrographs must be indistinguishable in form from real ones, or the agent can find the edits instead of the changes. Before scoring, a separate pass tries to tell planted hydrographs from real ones; if it does better than chance, the planting is redone.
+
+**Done:** Meets a predeclared detection rate at a stated change size, with a false-alarm rate below a predeclared limit.
+
+**Guardrails:** Detecting planted changes shows the method's power. A change it then finds in the unaltered record is a candidate to check against maintenance records, not evidence of deterioration (caveat 4).
+
+### T6. Rank sensors before they are installed
+
+**Status:** Unattempted
+
+**Goal:** Using only sensors installed before a cutoff, plus terrain and rain, rank the sensors installed after the cutoff by how readily each floods in a given storm.
+
+**Check:** Records of the later sensors, which the agent never sees. Measure rank correlation with their flood rate within rain bands, and compare with a random ranking and with the pre-cutoff network's average by borough.
+
+**Done:** Beats both baselines with an interval from resampling sensors.
+
+**Guardrails:** Exclude sensors installed after the cutoff within 100 m of an earlier one ("Same spot", caveat 9): a replacement can be predicted from its predecessor's record. New sensors have short records, so predeclare a minimum number of storms watched before one is scored. New sites are also chosen because they are flood-prone (caveat 5), so this tests ranking among chosen sites, not finding hotspots citywide. The fully prospective version, which ranks sites before anyone installs a sensor, needs FloodNet's cooperation. Terrain data needs a scope review first.
+
+### T7. Investigate every storm in a season, with planted faults
+
+**Status:** Unattempted
+
+**Goal:** The agent investigates, end to end, every rain event with a flood during a held-out season. For each, it writes a report: what was observed, the competing explanations, what evidence would separate them, and what the data cannot say. The data copy contains planted faults: a sensor's clock shifted by hours, a spurious spike, a duplicated event, a flipped tidal flag, and a Mesonet unit error. Rain is supplied already cleaned as in notebook 10 (caveat 13), so the planted unit error is the only one.
+
+**Check:** The share of planted faults found and named. Check each report's claims against METHODS.md's caveats with the hydrology-reviewer agent, and have a human audit a random sample. The reviewer is also an agent, so its verdicts need human sampling too.
+
+**Done:** Finds a predeclared share of the faults, and none of the reports attributes a flood to sewer capacity or storm intensity beyond what the data support (caveat 4).
+
+**Guardrails:** Passing shows careful investigation under the planted conditions. It doesn't show that the explanations are right.
+
+### Checks we don't have yet
+
+The essay calls these "missing verification": checks to build, or data to find, before a harder task can be attempted. Each is a bottleneck to hunt, not a reason to drop the moonshot.
+
+| Missing check | What it would unlock |
+|---|---|
+| Independent wet/dry evidence for a dated storm (imagery, high-water marks, field surveys) | Flood extent (2, 16) |
+| Sewer flow or water-level observations | Drainage inference on NYC's real network (1, 15, 17) |
+| Dated maintenance and construction records | Deterioration and intervention studies (6, 13) |
+| A sensor uptime record | Any claim that a sensor saw no flooding (caveat 6) |
+| Independent records of service disruption | Cascading failures (18) |
+
+## Moonshots
+
+The moonshots below are the longer-range questions. Most can't be checked end to end today. The tasks above are the parts of them that can. When a new check becomes available, turn the part it covers into a task.
+
+### Focus ten
+
+Ranked by value to drainage practice, what FloodNet adds that other data don't, and how close each is to a check. Merged rows ask the same question at different scales; the moonshots keep their own numbers and text below. Four more are [parked](#parked-moonshots).
+
+| Rank | Moonshots | Question | Why it ranks here | Tasks that check part of it |
+|---:|---|---|---|---|
+| 1 | 17 + 13 | Effective drainage performance at each sensor, and how it changes | The rainfall at which the street itself floods, by condition, and whether it drifts over time. Sewer flow monitors measure the pipes; street sensors measure when the street floods | T1, T5 |
+| 2 | 5 + 11 | Compound flooding: rain, tide and sea-level rise | Coastal streets flood when rain falls on a high tide that blocks outfalls. FloodNet has tidal sensors, and notebook 14 already brings in tide gauges. Sea-level rise moves sites across their flood level | T2 |
+| 3 | 6 | Does flood infrastructure work? | Large investments, and little measurement of street flooding after construction. Before-and-after comparison at treated and untreated sites is a standard method; the blocker is construction records, an institutional one | None yet; see [Checks we don't have yet](#checks-we-dont-have-yet) |
+| 4 | 3 | Predicting a storm's flooding at each sensor | T1 checks blind prediction now. A true forecast also depends on radar and nowcast skill, which this project doesn't control | T1 |
+| 5 | 12 + 19 + 8 | What can be observed, where to put sensors, and finding unmonitored hotspots | The only one a synthetic experiment can check completely. It sets limits on ranks 1, 6 and 7; finding hotspots is its feedback loop | T3, T4, T6 |
+| 6 | 1 + 15 | Inferring the drainage network | Different drainage parameters can produce the same flooding. Without sewer flow or level data it stays synthetic; rank 5 shows how far it can get | T4 |
+| 7 | 2 + 16 | Post-event flood reconstruction | Mapped extent is controlled by terrain error and drainage (caveat 11), and the NYC Stormwater Flood Maps exist. Moves up when independent wet/dry evidence becomes available | None yet; see [Checks we don't have yet](#checks-we-dont-have-yet) |
+| 8 | 20 | Benchmarking flood models against FloodNet | SWMM against 2D models on withheld storms. Compare on timing and whether flooding happened, not depth (caveat 1) | None yet |
+| 9 | 4 | Classifying how sites respond to storms | Hydrograph types can be studied from FloodNet alone. The cheapest moonshot, and it gives the others their vocabulary | None yet |
+| 10 | 9 | Autonomous flood scientist | Tests the agent end to end, which is half of this file's purpose | T7 |
+
 ## Original ten nearly impossible problems FloodNet could help solve
+
+Moonshots 7 and 10 are under [Parked moonshots](#parked-moonshots).
 
 ### 1. Reverse-engineer a city's underground drainage system
 
@@ -216,26 +370,6 @@ This could transform infrastructure investment from a largely model-based decisi
 
 **Breakthrough:** Empirically measuring the real-world flood reduction delivered per dollar of infrastructure investment.
 
-### 7. Build an empirically grounded climate catastrophe model
-
-**Status:** Unattempted
-
-Catastrophe risk science
-
-Flood risk models must estimate the probability and consequences of extreme events that may never have occurred during the observational record.
-
-The problem is particularly difficult for urban pluvial flooding, where small spatial differences in terrain and drainage can produce radically different outcomes.
-
-Imagine a catastrophe model that learns from observed street flooding rather than relying exclusively on simulated hazard surfaces.
-
-FloodNet could help constrain local hazard distributions, flood depth exceedance probabilities, event duration distributions, spatial dependencies and model biases.
-
-But several major scientific problems remain. Sensor locations are not a random sample of the city. Extreme events are rare. Climate conditions are changing. Street flooding does not directly establish building inundation or financial loss.
-
-Solving these problems would require combining FloodNet with stochastic rainfall catalogs, hydraulic models, building characteristics, vulnerability functions and insurance loss observations.
-
-**Breakthrough:** A next-generation urban flood catastrophe model with an explicit empirical foundation and quantified uncertainty.
-
 ### 8. Discover previously unknown flood hotspots without installing sensors there
 
 **Status:** Unattempted
@@ -304,31 +438,9 @@ It should not autonomously invent scientific conclusions. It should autonomously
 
 **Breakthrough:** Continuous, large-scale scientific investigation of urban flooding that would otherwise require an enormous research team.
 
-### 10. Create a universal urban flood foundation model
-
-**Status:** Unattempted
-
-Global scientific ambition
-
-Imagine a model trained on flood observations from New York, London, Tokyo, Miami, Copenhagen, Singapore and hundreds of other cities.
-
-It learns relationships between rainfall, urban morphology, topography, drainage systems, climate and flooding.
-
-A city with limited monitoring infrastructure could provide its terrain, rainfall and available drainage information. The model could then produce preliminary flood susceptibility estimates, identify important uncertainties and recommend where sensors should be installed.
-
-Local observations would progressively improve its performance.
-
-The central scientific challenge would be transferability. Cities have different drainage designs, building patterns, climates, maintenance practices and sensor technologies.
-
-A model that works in New York might fail catastrophically elsewhere.
-
-FloodNet could help establish the scientific methods, observation standards and evaluation protocols necessary for such an international effort.
-
-**Breakthrough:** A transferable, observation-trained understanding of how cities flood.
-
 ## Additional research moonshots (11–20)
 
-These extensions emphasize continuous hydrographs, hydraulic inference, experimental design and independent validation. They are proposed research directions, not literature-verified gaps.
+These extensions emphasize continuous hydrographs, hydraulic inference, experimental design and independent validation. They are proposed research directions, not literature-verified gaps. Moonshots 14 and 18 are under [Parked moonshots](#parked-moonshots).
 
 ### 11. Discover urban hydraulic tipping points
 
@@ -360,16 +472,6 @@ Investigate whether repeated storms reveal declining effective drainage performa
 
 **Breakthrough:** Observation-driven predictive maintenance for urban drainage infrastructure.
 
-### 14. Reconstruct the urban flood water balance
-
-**Status:** Unattempted
-
-Inverse hydrology — Difficulty: 10/10.
-
-Estimate surface storage and constrain rainfall inputs, sewer discharge, surface inflows and outflows, infiltration and groundwater exchange. Convert local depth to storage only where terrain and water-surface assumptions are defensible. FloodNet alone cannot close the water balance or separate unknown fluxes.
-
-**Breakthrough:** Empirically constrained urban stormwater budgets with explicit residuals and uncertainty.
-
 ### 15. Discover hidden hydraulic connections between neighborhoods
 
 **Status:** Unattempted
@@ -399,16 +501,6 @@ Hydraulic system identification — Difficulty: 10/10.
 Estimate condition-dependent rainfall thresholds for flooding and investigate the effective performance of surface storage, catch basins, sewers and downstream boundaries. Distinguish empirical rainfall tolerance from physical pipe discharge capacity; the former does not uniquely identify the latter. Account for antecedent conditions and forcing uncertainty.
 
 **Breakthrough:** An empirically derived map of condition-dependent drainage performance.
-
-### 18. Predict cascading infrastructure failures from flooding
-
-**Status:** Unattempted
-
-Systemic catastrophe risk — Difficulty: 10/10.
-
-Combine reconstructed inundation with transportation, power, building, emergency access and economic dependency data. Investigate how flood impacts propagate across interconnected systems. Validate dependencies and failure thresholds independently; street depth alone does not establish infrastructure failure.
-
-**Breakthrough:** Predict how flood consequences propagate throughout the city, not merely where water accumulates.
 
 ### 19. Determine the optimal location of every future flood sensor
 
@@ -466,6 +558,80 @@ These scores are judgments, not measured research outcomes.
 | Infrastructure effectiveness evaluation | 8              | 10                   |
 | Discovery of unmonitored hotspots       | 8              | 9                    |
 
+## Parked moonshots
+
+These four are outside the Focus ten. They are kept in full, with their numbers, because they may return when the data or scope they need changes. Parking is a priority choice, not a status: they remain Unattempted.
+
+### 7. Build an empirically grounded climate catastrophe model
+
+**Status:** Unattempted
+
+**Parked:** needs building damage and insurance loss records; depth at a sensor isn't loss. **Returns when:** such records are available and pass a scope review.
+
+Catastrophe risk science
+
+Flood risk models must estimate the probability and consequences of extreme events that may never have occurred during the observational record.
+
+The problem is particularly difficult for urban pluvial flooding, where small spatial differences in terrain and drainage can produce radically different outcomes.
+
+Imagine a catastrophe model that learns from observed street flooding rather than relying exclusively on simulated hazard surfaces.
+
+FloodNet could help constrain local hazard distributions, flood depth exceedance probabilities, event duration distributions, spatial dependencies and model biases.
+
+But several major scientific problems remain. Sensor locations are not a random sample of the city. Extreme events are rare. Climate conditions are changing. Street flooding does not directly establish building inundation or financial loss.
+
+Solving these problems would require combining FloodNet with stochastic rainfall catalogs, hydraulic models, building characteristics, vulnerability functions and insurance loss observations.
+
+**Breakthrough:** A next-generation urban flood catastrophe model with an explicit empirical foundation and quantified uncertainty.
+
+### 10. Create a universal urban flood foundation model
+
+**Status:** Unattempted
+
+**Parked:** needs open street-level networks in other cities; FloodNet's near-term part, observation standards and evaluation protocols, comes out of moonshot 20. **Returns when:** comparable networks publish open data.
+
+Global scientific ambition
+
+Imagine a model trained on flood observations from New York, London, Tokyo, Miami, Copenhagen, Singapore and hundreds of other cities.
+
+It learns relationships between rainfall, urban morphology, topography, drainage systems, climate and flooding.
+
+A city with limited monitoring infrastructure could provide its terrain, rainfall and available drainage information. The model could then produce preliminary flood susceptibility estimates, identify important uncertainties and recommend where sensors should be installed.
+
+Local observations would progressively improve its performance.
+
+The central scientific challenge would be transferability. Cities have different drainage designs, building patterns, climates, maintenance practices and sensor technologies.
+
+A model that works in New York might fail catastrophically elsewhere.
+
+FloodNet could help establish the scientific methods, observation standards and evaluation protocols necessary for such an international effort.
+
+**Breakthrough:** A transferable, observation-trained understanding of how cities flood.
+
+### 14. Reconstruct the urban flood water balance
+
+**Status:** Unattempted
+
+**Parked:** FloodNet alone can't close the water balance; the part worth keeping, storage at a site, sits under moonshot 17. **Returns when:** sewer flow observations and verified site geometry are available.
+
+Inverse hydrology — Difficulty: 10/10.
+
+Estimate surface storage and constrain rainfall inputs, sewer discharge, surface inflows and outflows, infiltration and groundwater exchange. Convert local depth to storage only where terrain and water-surface assumptions are defensible. FloodNet alone cannot close the water balance or separate unknown fluxes.
+
+**Breakthrough:** Empirically constrained urban stormwater budgets with explicit residuals and uncertainty.
+
+### 18. Predict cascading infrastructure failures from flooding
+
+**Status:** Unattempted
+
+**Parked:** needs transport, power and service data with no engineering method linking it to FloodNet, which is outside this project's current scope. **Returns when:** there is an engineering question and independent records of service disruption (see Checks we don't have yet).
+
+Systemic catastrophe risk — Difficulty: 10/10.
+
+Combine reconstructed inundation with transportation, power, building, emergency access and economic dependency data. Investigate how flood impacts propagate across interconnected systems. Validate dependencies and failure thresholds independently; street depth alone does not establish infrastructure failure.
+
+**Breakthrough:** Predict how flood consequences propagate throughout the city, not merely where water accumulates.
+
 ## Which additional datasets would unlock these problems?
 
 FloodNet cannot solve most of these problems independently. Its value increases dramatically when paired with other observations and physical descriptions of the city.
@@ -488,7 +654,7 @@ The precise priority would change depending on the research question.
 
 ## Priority candidate: post-event urban flood reanalysis
 
-**Status:** Proposed; not yet evaluated here. This is an additional candidate from the subsequent discussion, not one of the original ten entries.
+**Status:** Proposed; not yet evaluated here. This is an additional candidate from the subsequent discussion, not one of the original ten entries. It now ranks 7th in the [Focus ten](#focus-ten); see the [Priority research portfolio](#priority-research-portfolio).
 
 Reconstruct the spatial and temporal extent of historical flooding from FloodNet observations, terrain and complementary evidence. Unlike a purely forward hydraulic simulation, this starts with observations of an actual event and uses physical or statistical constraints to infer unobserved conditions. A forward model can ultimately become part of the reconstruction system.
 
@@ -530,13 +696,7 @@ These phases are conceptual, not scheduled commitments. Machine learning, terrai
 
 ## Priority research portfolio
 
-Post-event flood reanalysis remains the priority candidate. The following five directions form a coherent research program, not an approved implementation backlog:
-
-1. Post-event urban flood reanalysis (moonshots 2 and 16).
-2. Effective drainage capacity estimation (17).
-3. Urban hydraulic tomography (1 and 15).
-4. Independent hydraulic model benchmarking (20).
-5. Mathematical limits of flood observability (12).
+The research program is the top five of the [Focus ten](#focus-ten). It is a direction, not an approved implementation backlog.
 
 ## Taxonomy of impossibility
 
@@ -562,7 +722,7 @@ These are candidate bounded experiments, not completed results or mandatory firs
 | Citywide reconstruction (2, 16) | Independently validate inundation extent at one depression. |
 | Hydraulic tomography (1) | Recover one effective drainage parameter in a controlled synthetic experiment. |
 | Universal flood model (10) | Demonstrate transfer between two held-out neighborhoods. |
-| Infrastructure diagnostics (13) | Detect one documented drainage intervention retrospectively with controls. |
+| Infrastructure evaluation (6, 13) | Detect one documented drainage intervention retrospectively with controls. |
 | Model benchmarking (20) | Compare two methods against one withheld storm. |
 | Hydraulic tipping points (11) | Detect a reproducible change in rainfall–flood response after accounting for confounders. |
 | Observability (12) | Demonstrate an identifiable parameter and a non-identifiable parameter under explicit observation assumptions. |
@@ -589,11 +749,14 @@ Copy this template for each attempt:
 - Original prompt (verbatim or path to preserved prompt):
 - Execution context (instructions, inputs, permissions and relevant constraints):
 - Status: proposed | attempted | blocked | partially supported | supported | falsified
+- Estimates before the attempt (ours and the model's: can it be done, and how long):
 - Hypothesis and competing explanations:
 - Data sources, coverage, quality and limitations:
 - Code revision, environment, agent/model and tools:
 - Baseline and method:
 - Independent validation, predeclared success criteria and stopping conditions:
+- Frozen before the outcome existed? (SHA-256 of the prediction file and its timestamp from outside the repo, such as a pushed commit or an emailed hash, for prospective checks):
+- Stopped at the kill date? (yes / no, and why if not):
 - Result and uncertainty:
 - Failed checks / evidence / artifact paths:
 - Blocker type(s): observational | mathematical | physical | computational | agent | scientific | institutional | validation
