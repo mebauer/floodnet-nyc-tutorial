@@ -73,6 +73,8 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 **Methods and data caveats.** Definitions, parameters, data caveats and time-zone handling are in [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md). Read it before building your own analysis on this data.
 
+**Other datasets.** Elevation, land cover, drainage, rain and tide datasets for studying flooding alongside FloodNet are listed in [DATASETS.md](DATASETS.md).
+
 **AI assistance.** I used Claude (Anthropic's Claude Code) to help write the code, notebooks and documentation in this repo. I reviewed the work and am responsible for it. The assistant's configuration files (`CLAUDE.md`, `.claude/`) are personal setup and aren't included. The one exception is [METHODS.md](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/METHODS.md): the assistant's instructions load it directly, so the definitions and caveats you read there are the ones the AI worked under. If you analyze this data with an AI assistant, consider giving it METHODS.md too. The assistant also works under a project scope document (`PROJECT_SCOPE.md`) that sets out the project's two tracks and the engineering questions the Engineering track aims to address; it isn't published for now.
 
 # 4. FloodNet Resources
