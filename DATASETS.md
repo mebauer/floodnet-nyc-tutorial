@@ -57,3 +57,12 @@ described in [METHODS.md](METHODS.md).
 |---|---|---|
 | NOAA tide gauges: The Battery, Kings Point, Sandy Hook | https://tidesandcurrents.noaa.gov/stationhome.html?id=8518750 | Six-minute water levels in feet above NAVD88, and the predicted tide. The link is The Battery; Kings Point is station 8516945 and Sandy Hook 8531680 |
 | USGS tide gauges: Jamaica Bay at Inwood, Rockaway Inlet, East Rockaway Inlet | https://waterdata.usgs.gov/monitoring-location/USGS-01311850/ | Six-minute water levels in feet above NAVD88 in Jamaica Bay and its inlets. The link is Inwood; Rockaway Inlet is site 01311875 and East Rockaway Inlet 01311145 |
+
+## Modeled flood hazards
+
+Model outputs and mapped estimates of flood extent, not observations.
+
+| Dataset | Link | Why it's here |
+|---|---|---|
+| NYC Stormwater Flood Maps | https://data.cityofnewyork.us/d/9i7c-xyvv | DEP's modeled rain flooding at 4 in and 1 ft for moderate (2.13 in/hr) and extreme (3.66 in/hr) storms, with and without sea level rise. The method is in the [Stormwater Resiliency Plan](https://www.nyc.gov/assets/orr/pdf/publications/stormwater-resiliency-plan.pdf), Appendix B |
+| Sandy Inundation Zone | https://data.cityofnewyork.us/d/uyj8-7rv5 | The area of the city flooded by Hurricane Sandy in 2012. A mapped past event, not a forecast |
