@@ -64,7 +64,7 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 - [14-tides-and-flood-response.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/14-tides-and-flood-response.ipynb): How to get NOAA and USGS tide-gauge records on a common height reference, read a month of tide, surge and high waters, and build NOAA's flood threshold from tidal datums by hand; then one high tide at one street, every tide at that street and the gauge level at which it floods more often than not, compared with NOAA's threshold, and the same level for every tidal street (provisional).
 
-**Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–14 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs the rest; notebooks 10 and 14 then download the rain and tide records again, since FloodNet's data have moved past them. Both stop at the first notebook that fails.
+**Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–09 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs 01–09. The Engineering notebooks 10–14 teach methods and don't need the latest data, so they run only with `make engineering`; notebooks 10 and 14 then download the rain and tide records again if FloodNet's data have moved past them, which takes about 20 minutes. All three stop at the first notebook that fails.
 
 # 3. Data 
 - Street Flooding Events Measured by FloodNet Sensors. Retrieved from https://data.cityofnewyork.us/Environment/FloodNet-Street-Flooding-Events-Measured-by-FloodN/aq7i-eu5q/about_data
