@@ -16,3 +16,4 @@ dependencies:
   - requests
   - jupyter
   - fastexcel
+  - ruff
