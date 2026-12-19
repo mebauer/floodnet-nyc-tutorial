@@ -38,7 +38,7 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 - [02-sensor-rankings.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/02-sensor-rankings.ipynb): Ranks sensors and flood events by various statistics (e.g., max flood depth).
 
-- [03-flood-profiles.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/03-flood-profiles.ipynb): Teaches how to read and plot flood profiles (depth over time), time how fast events reach a depth, and compare sensors during notable storms.
+- [03-flood-profiles.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/03-flood-profiles.ipynb): Reads a flood through time, what sets FloodNet apart from flood hazard maps: the parts of a hydrograph (rising limb, peak, recession) on Hurricane Ida at Carroll St/4th Av, how timestamps are stored and what they can't resolve, floods with the same peak but different timing, and how sensors flood at different times during notable storms.
 
 - [04-latest-refresh.ipynb](https://github.com/mebauer/floodnet-nyc-tutorial/blob/main/04-latest-refresh.ipynb): Shows the flood events added in the most recent data refresh and how they rank against every event on record.
 

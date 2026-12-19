@@ -2507,6 +2507,118 @@ def plot_flood_event(
     return fig, ax
 
 
+def _draw_bracket(ax, x0, x1, y, label, color="black"):
+    """Draw a labeled two-headed arrow from `x0` to `x1` at height `y`."""
+    ax.annotate(
+        "",
+        xy=(x0, y),
+        xytext=(x1, y),
+        arrowprops={"arrowstyle": "<->", "color": color, "lw": 1.2},
+    )
+    middle = x0 + (x1 - x0) / 2
+    ax.text(middle, y, label, ha="center", va="bottom", fontsize=9, color=color)
+
+
+def plot_hydrograph_anatomy(row, tiers=(4, 12), ax=None):
+    """Draw one event's depth profile on an ET clock with its parts marked.
+
+    Marks the rising limb and recession (shaded), the start, peak and end, and
+    brackets for the published `onset_time_mins` (time to peak),
+    `drain_time_mins` and `duration_mins`, so the figure shows what those
+    columns measure. The peak and end are placed from the published columns,
+    the readings from the profile; the two should agree (METHODS.md caveat 2).
+
+    `row` (dict) is one event, e.g. `df.row(0, named=True)`, with decoded list
+    columns `flood_profile_time_secs` and `flood_profile_depth_inches`, a
+    tz-aware `flood_start_time_et`, and the published duration columns.
+    `tiers` (tuple of int) are the depths, in inches, drawn as dashed lines
+    with the event's published minutes at or above each; only 4, 12 and 24 have
+    such columns. The default is the Flood Maps "nuisance" tier (METHODS.md,
+    "Flood") and "deep and contiguous" tier (METHODS.md, "Severe flood").
+    FloodNet's 10 mm event floor is drawn too. `ax` is the Axes to draw on;
+    None creates a new figure.
+
+    Returns: (Figure, Axes), undisplayed.
+    """
+    own_fig = ax is None
+    if own_fig:
+        fig, ax = plt.subplots(figsize=(11, 6))
+    else:
+        fig = ax.figure
+
+    start = row["flood_start_time_et"]
+    times = [start + timedelta(seconds=s) for s in row["flood_profile_time_secs"]]
+    depths = row["flood_profile_depth_inches"]
+    peak_time = start + timedelta(minutes=row["onset_time_mins"])
+    end_time = peak_time + timedelta(minutes=row["drain_time_mins"])
+    peak = row["max_depth_inches"]
+    rise_color, fall_color = COLORBLIND_PALETTE[0:2]
+
+    # The readings, with the rising limb and recession shaded.
+    ax.plot(times, depths, color="black", lw=1.2, marker="o", ms=4, zorder=3)
+    rising = [t <= peak_time for t in times]
+    falling = [t >= peak_time for t in times]
+    ax.fill_between(times, depths, where=rising, color=rise_color, alpha=0.3)
+    ax.fill_between(times, depths, where=falling, color=fall_color, alpha=0.3)
+
+    # Depth lines, labeled in the right margin: FloodNet's 10 mm event floor
+    # and the tiers.
+    margin = ax.get_yaxis_transform()
+    floor_in = 10 / 25.4
+    ax.axhline(floor_in, color="grey", ls=":", lw=1)
+    ax.text(1.01, floor_in, "10 mm event floor", transform=margin, fontsize=9, va="top")
+    for depth in tiers:
+        minutes = row[f"duration_above_{depth}_inches_mins"]
+        ax.axhline(depth, color="grey", ls="--", lw=1)
+        label = f"{depth} in: {minutes:.0f} min\nat or above"
+        ax.text(1.01, depth, label, transform=margin, fontsize=9, va="bottom")
+
+    # Start, peak and end.
+    ax.plot(peak_time, peak, marker="*", ms=16, color="black", zorder=4)
+    ax.annotate(
+        f"Peak: {peak:.1f} in at {peak_time:%H:%M}",
+        xy=(peak_time, peak),
+        xytext=(10, 10),
+        textcoords="offset points",
+        fontsize=10,
+    )
+    for when, word, align in [(start, "Start", "left"), (end_time, "End", "right")]:
+        ax.annotate(
+            f"{word}\n{when:%H:%M}",
+            xy=(when, 0),
+            xytext=(0, 18),
+            textcoords="offset points",
+            ha=align,
+            fontsize=9,
+            arrowprops={"arrowstyle": "-", "color": "grey"},
+        )
+
+    # Name the limbs inside their shading.
+    rise_middle = start + (peak_time - start) / 2
+    fall_middle = peak_time + (end_time - peak_time) / 2
+    ax.text(rise_middle, peak * 0.45, "Rising\nlimb", ha="center", fontsize=10)
+    ax.text(fall_middle, peak * 0.45, "Recession", ha="center", fontsize=10)
+
+    # Brackets for the published time columns, above the curve.
+    onset_label = f"Time to peak: {row['onset_time_mins']:.0f} min"
+    drain_label = f"Drain time: {row['drain_time_mins']:.0f} min"
+    duration_label = f"Duration: {row['duration_mins']:.0f} min"
+    _draw_bracket(ax, start, peak_time, peak * 1.15, onset_label, rise_color)
+    _draw_bracket(ax, peak_time, end_time, peak * 1.15, drain_label, fall_color)
+    _draw_bracket(ax, start, end_time, peak * 1.3, duration_label)
+
+    # Axes: New York clock time, labeled ET.
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=start.tzinfo))
+    ax.set_xlabel(f"Time (ET), {start:%B %d, %Y}")
+    ax.set_ylabel("Depth at the sensor (inches)")
+    ax.set_ylim(0, peak * 1.42)
+    ax.grid(alpha=0.3)
+    if own_fig:
+        fig.tight_layout()
+
+    return fig, ax
+
+
 def plot_sensor_profiles(df, sensor_id=None, alpha=None, marker="o"):
     """Overlay flood depth-vs-time curves, one line per event.
 
