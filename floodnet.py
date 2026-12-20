@@ -9,7 +9,8 @@ into its own module:
     Data I/O    ->  data.py        (download_*, dataset_*, update_event_log,
                                     latest_new_events, previous_cutoff,
                                     load_tide_products, load_noaa_reference,
-                                    fetch_example)
+                                    fetch_example, fetch_dem_window,
+                                    fetch_open_data_box)
     Analysis    ->  analysis.py    (to_local_time, time_to_threshold,
                                     storm_events, build_rain_episodes,
                                     days_deployed, distance_km, nearest_gauge,
@@ -966,6 +967,177 @@ def fetch_example(url, params, path):
         if response.status_code not in (429, 500, 502, 503, 504):
             break
     return None
+
+
+# --- Outside data for the Engineering notebooks (terrain)
+
+# NYC's 2017 bare-earth DEM (hydroflattened), 1 ft cells, as served by NYS ITS
+# Geospatial Services: values are metres above NAVD88, although the city's
+# metadata gives feet (METHODS.md, "Elevation model"; caveat 15).
+DEM_2017_URL = (
+    "https://elevation.its.ny.gov/arcgis/rest/services/"
+    "NYC_TopoBathymetric_2017_1_meter/ImageServer"
+)
+NYC_OPEN_DATA_URL = "https://data.cityofnewyork.us/resource"
+
+
+def _check_dem_file(path, bbox, side_px, tolerance_ft=0.5):
+    """Return the bounds of `path`, or raise `RuntimeError` unless it's a usable window.
+
+    Usable means a GeoTIFF in EPSG:2263 of `side_px` cells a side, whose corners
+    are within `tolerance_ft` of `bbox`, that reads whole and has no no-data
+    cells (which would show up as pits thousands of feet deep).
+    """
+    import rasterio
+
+    try:
+        with rasterio.open(path) as src:
+            crs_ok = src.crs is not None and src.crs.to_epsg() == 2263
+            shape_ok = src.shape == (side_px, side_px)
+            bounds = tuple(src.bounds)
+            bounds_ok = all(abs(a - b) <= tolerance_ft for a, b in zip(bounds, bbox))
+            # Read every cell: a truncated file fails here, not later.
+            values = src.read(1) if crs_ok and shape_ok and bounds_ok else None
+            nodata = src.nodata
+    except rasterio.errors.RasterioError as error:
+        msg = f"{path} is not a readable GeoTIFF ({error}); delete it to fetch again."
+        raise RuntimeError(msg) from error
+    if values is None:
+        msg = f"{path} doesn't match the requested window {bbox}"
+        raise RuntimeError(f"{msg}; delete it to fetch again.")
+    if nodata is not None and (values == nodata).any():
+        msg = f"{path} has no-data cells (outside the DEM's coverage?)"
+        raise RuntimeError(f"{msg}; choose another window.")
+    return bounds
+
+
+def fetch_dem_window(x_ft, y_ft, half_width_ft, path, max_mb=20, max_px=4000):
+    """Fetch a square of NYC's 2017 DEM around a point and save it as a GeoTIFF.
+
+    `x_ft` and `y_ft` (float) are the centre in New York State Plane, Long
+    Island zone, US feet (EPSG:2263); `half_width_ft` (float) is half the
+    square's side. The square is snapped to whole feet so its cells line up
+    with the DEM's own 1 ft grid. One `exportImage` request to the NYS ITS
+    ImageServer, nearest neighbour, values as served: metres above NAVD88
+    (METHODS.md, "Elevation model"). `path` (a `Path`) is where the GeoTIFF is
+    saved; a file already there is checked and reused, so later runs need no
+    network. It is reused if its corners are within 5 ft of the request, so a
+    small correction to a sensor's published position doesn't force a new
+    download; the returned `bbox` is then the saved file's.
+
+    Storage guard: the size is computed before anything is sent, and the
+    request is refused if a side exceeds `max_px` pixels or the raster
+    `max_mb` megabytes (float32). A full DEM tile runs to gigabytes; this never
+    fetches one. The download is written to a temporary file and renamed only
+    once it reads whole as a GeoTIFF of the requested window with no no-data
+    cells.
+
+    Returns `(path, params)`: the saved file and the request's parameters, so
+    a notebook can show the request. Raises `ValueError` if the guard refuses
+    the request, and `RuntimeError` if the server sends anything other than a
+    usable GeoTIFF of the requested window (the service reports errors as JSON
+    with status 200).
+    """
+    x0 = round(x_ft - half_width_ft)
+    y0 = round(y_ft - half_width_ft)
+    side_px = round(2 * half_width_ft)  # 1 ft cells
+    size_mb = side_px**2 * 4 / 1e6  # 4 bytes per float32 cell
+    if side_px > max_px or size_mb > max_mb:
+        raise ValueError(
+            f"Refused: {side_px} px a side, {size_mb:.0f} MB "
+            f"(limits {max_px} px, {max_mb} MB)."
+        )
+    bbox = (x0, y0, x0 + side_px, y0 + side_px)
+    params = {
+        "bbox": ",".join(str(v) for v in bbox),
+        "bboxSR": 2263,
+        "imageSR": 2263,
+        "size": f"{side_px},{side_px}",
+        "format": "tiff",
+        "pixelType": "F32",
+        "noData": -9999,
+        "interpolation": "RSP_NearestNeighbor",
+        "f": "image",
+    }
+    path = Path(path)
+    if path.exists():
+        saved = _check_dem_file(path, bbox, side_px, tolerance_ft=5)
+        params["bbox"] = ",".join(f"{v:g}" for v in saved)
+        return path, params
+
+    response = _get(f"{DEM_2017_URL}/exportImage", params, timeout=120)
+    content_type = response.headers.get("Content-Type", "")
+    if "tiff" not in content_type:
+        raise RuntimeError(f"Expected a GeoTIFF, got {content_type!r}.")
+
+    # Save under a temporary name; keep it only if it is the window asked for.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(response.content)
+    try:
+        _check_dem_file(part, bbox, side_px)
+    except Exception:
+        part.unlink()
+        raise
+    part.replace(path)
+    return path, params
+
+
+def _check_feature_collection(text, limit):
+    """Return the parsed GeoJSON, or raise `RuntimeError` if it's unusable."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"Not JSON: {text[:200]!r}") from error
+    if data.get("type") != "FeatureCollection":
+        raise RuntimeError(f"Not a GeoJSON FeatureCollection: {text[:200]!r}")
+    # Fail loudly: a full page means rows were cut off.
+    if len(data["features"]) >= limit:
+        raise RuntimeError(f"Hit the {limit}-row limit; the answer is truncated.")
+    return data
+
+
+def fetch_open_data_box(dataset_id, bounds, path, where=None, limit=50_000):
+    """Fetch an NYC Open Data dataset's features inside a box and save them as GeoJSON.
+
+    `dataset_id` (str) is the Socrata id, e.g. `"2w2g-fk3i"` for DEP's catch
+    basins; the dataset's geometry column must be `the_geom`. `bounds` (tuple)
+    is `(west, south, east, north)` in degrees longitude and latitude. `where`
+    (str or None) adds a SoQL condition, e.g. `"sub_code = 300000"`. `path` (a
+    `Path`) is where the GeoJSON is saved; a file already there is checked and
+    reused. The check covers its form only, not which box or condition it was
+    fetched for: after changing `bounds` or `where`, delete the file.
+
+    The box is sent as a polygon to SoQL's `intersects`, so lines and polygons
+    crossing its edge come back whole; `within_box` would drop them (about half
+    the curbs and a quarter of the buildings around notebook 15's sensor).
+    Socrata returns 1,000 rows unless `$limit` is set; `limit` sets it, and a
+    full page is refused as truncated.
+
+    Returns `path`. Raises `RuntimeError` if the answer isn't a GeoJSON
+    FeatureCollection or hits `limit`. An empty FeatureCollection is accepted:
+    the box may hold no features of this kind.
+    """
+    path = Path(path)
+    if path.exists():
+        _check_feature_collection(path.read_text(), limit)
+        return path
+
+    west, south, east, north = bounds
+    ring = f"{west} {south}, {east} {south}, {east} {north}, {west} {north}"
+    condition = f"intersects(the_geom, 'POLYGON(({ring}, {west} {south}))')"
+    if where:
+        condition = f"{condition} AND ({where})"
+    params = {"$where": condition, "$limit": limit}
+    response = _get(f"{NYC_OPEN_DATA_URL}/{dataset_id}.geojson", params)
+    _check_feature_collection(response.text, limit)
+
+    # Save under a temporary name, then rename, so a failed write leaves nothing.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_text(response.text)
+    part.replace(path)
+    return path
 
 
 # ===========================================================================

@@ -104,7 +104,7 @@ themselves.
 | Storm response at a sensor | For one sensor, every rain event at its gauge while it was installed ("Watching a rain event"), with the deepest reading of any event matched to it ("Rain–flood match"), a storm with no matched event is "no event recorded", never 0: the sensor may have been offline or the rain may have missed the street (caveats 6, 12) | No new parameter: combines the two rows it names. The match window is applied to every event (> 10 mm), and the deepest reading tells floods (≥ 4 in) apart | notebook 12 sections 1, 4 |
 | Silent stretch | For one sensor, the longest interval while installed and up to the data cutoff with no recorded event: from the install date (start of that ET day) or the end of an event, to the start of the next event or the cutoff (or the end of the removal date) | Descriptive, no threshold. Shows where installed time may not have been observed time (caveat 6); not evidence of downtime on its own. Notebook 12 prints how many other non-tidal sensors sharing the same gauge, installed throughout and with events both before and after it, were silent over the same stretch | notebook 12 sections 1, 5 |
 | Antecedent rain | For one storm, the rain at the sensor's rain gauge in the 1, 3 and 5 days before the storm's first wet hour began, the storm's own rain excluded; a window counts only if at least 23 hours per day of it reported | **Judgment call, no grounded basis yet:** a sewer that drains freely to its outfall empties within hours of the rain ending, so the 1-day window is the one closest to its state; the 3- and 5-day windows describe wet spells. Shown side by side rather than one chosen. The 6 h dry rule can split one weather system into several storms, so a window can hold the earlier part of the same system. The completeness rule is "Complete gauge day"'s. Descriptive only: wet spells and intense storms both cluster in late summer, gauge rain is not the sewer's state (caveats 4, 12), and storms with no event include storms the sensor missed (caveat 6) | notebook 12 section 4 |
-| Time at the sensor | For one event, from its first to its last profile reading > 10 mm; time ≥ 4 in is the sum of the intervals between consecutive readings both ≥ 4 in and at most 6 min apart; for a storm, summed over the events matched to it | FloodNet's event threshold and the Flood tier. **Judgment call:** 6 min allows one step of the 5-minute sampling some sensors used before November 2021, with the few seconds of drift in its readings; a longer gap is left out and counted. Computed from the profile because the summary columns (`duration_mins`, `duration_above_4_inches_mins`) can disagree with it (caveat 2). Not drainage performance (caveat 4); shorter at a sensor mounted higher above the low point (caveat 1) | notebook 12 section 4 |
+| Time at the sensor | For one event, from its first to its last profile reading > 10 mm; time ≥ 4 in is the sum of the intervals between consecutive readings both ≥ 4 in and at most 6 min apart; for a storm, summed over the events matched to it | FloodNet's event threshold and the Flood tier. **Judgment call:** 6 min allows one step of the 5-minute sampling some sensors used before November 2021, with the few seconds of drift in its readings; a longer gap is left out and counted. Computed from the profile because the summary columns (`duration_mins`, `duration_above_4_inches_mins`) can disagree with it (caveat 2). Not drainage performance (caveat 4); shorter at a sensor mounted higher above the low point (caveat 1) | notebook 12 section 4; notebook 15 section 6 (time Ida's water stood above the dip's spill level) |
 | Rain bands | Rain–sensor pairs grouped by the storm total (0–0.5, 0.5–1, 1–2, ≥ 2 in) and the wettest hour (0–0.25, 0.25–0.5, 0.5–1, ≥ 1 in) at the gauge, with finer bins for the share-by-bin chart | **Judgment call, no grounded basis yet:** round numbers chosen to keep enough pairs in each band. Notebook 13 Appendix D3 re-draws the main comparisons with splits at 0.4 and 0.6 in (hour) and 1.5 and 2.5 in (total) | notebook 13 (sections 5 and 6, Appendix D3) |
 | Tide gauge for a sensor | The nearest of six tide gauges with a NAVD88 tie (NOAA: The Battery, Kings Point, Sandy Hook; USGS: Jamaica Bay at Inwood, Rockaway Inlet, East Rockaway Inlet) by straight-line distance | **Judgment call:** distance ignores channels and inlets; notebook 14 prints each assignment and its distance and checks it against the timing of flood peaks relative to high water. NOAA's Bergen Point gauge (Kill Van Kull) has no published NAVD88 tie and is left out. See caveat 14 | `floodnet.nearest_gauge`; notebook 14 |
 | High water | The highest 6-minute reading in each period the water is above its tidal-day (24.84 h) running mean; peaks less than 6.2 h apart merged, keeping the higher | Half the M2 period (as in "Separate tidal rise"); the running mean removes the tide but keeps surge. Notebook 14 Appendix E1 compares these with NOAA's own high/low product | `floodnet.high_waters`; notebook 14 |
@@ -114,6 +114,21 @@ themselves.
 | Dry high water | A high water with no rain (< 0.01 in) at the sensor's rain gauge from 6 h before to 3.1 h after it | **Judgment call:** 6 h matches the rain-event gap; separates tide-only flooding from flooding where rain may have added water. 0.01 in is the gauges' resolution | `floodnet.site_high_waters`; notebook 14 |
 | Street flood level | For one tidal sensor, its dry high waters grouped into 0.25 ft bands of gauge level; bands holding fewer than 3 high waters are not counted; the flood level is the lowest remaining band in which at least half of the high waters flooded the sensor (≥ 4 in), given only for sensors with ≥ 3 flooded dry high waters. It is a first crossing: bands above it can fall back below half | **Judgment call:** "more often than not": the lowest level at which the street flooded at least half the time. 0.25 ft is a display choice; the minimum of 3 as in "Minimum floods". The true trigger can sit anywhere in the band. Biased upward by sensor downtime (caveat 6). Notebook 14 Appendix E4 re-draws it with 0.5 ft bands and a ±2 h window | notebook 14 sections 5–7 |
 | NOAA minor flood threshold | 0.04 × great diurnal range + 0.50 m above MHHW at the gauge | Sweet et al. (2018), NOAA's nationally consistent high-tide-flooding threshold. NOAA gauges: NOAA's published value (from its 1983–2001 epoch datums). USGS gauges have no published datums, so the formula is applied to their 2020–2026 record and labelled so; that version sits higher by the sea-level rise since the epoch, which overstates how far below it a site floods | `floodnet.minor_flood_thresholds`; notebook 14 sections 3, 6 and 7 |
+
+### Terrain (Engineering notebook 15)
+
+Notebook 15 reads the ground around one sensor from NYC's 2017 elevation
+model. Its baseline is the city's own method for the Stormwater Flood Maps
+(Stormwater Resiliency Plan 2021, Appendix B): the same survey, buildings as
+voids, and the Flood Maps' depth tiers. Caveat 15 covers the elevation data.
+
+| Term | Rule | Basis | Where |
+|---|---|---|---|
+| Elevation model | NYC's 2017 bare-earth DEM (hydroflattened), 1 ft cells, as served by NYS ITS (`NYC_TopoBathymetric_2017_1_meter`) in metres above NAVD88 and converted back to feet by ÷ 0.3048; a 1,000 ft square around the sensor, nearest-neighbour; buildings (NYC building footprints) are voids | NYC DEM metadata; the 2017 LiDAR Technical Data Report (Quantum Spatial 2017) for accuracy (caveat 15). The conversion recovers the city's 0.01 ft values exactly, which is the units check: every height must land on a whole hundredth of a foot (notebook 15 section 2). Notebook 15 Appendix A3 also compares the city's road-centre spot heights: it passes if their median difference is under 1 ft (**judgment call:** a units error would show about 12 ft, a difference between surveys a fraction of a foot). Within the square it is the same surface as the hydro-enforced DEM the Flood Maps used, because no water crosses it. The square's size is a display choice, except where a spill is found only at its edge ("Ponding potential, spill depth") | `floodnet.fetch_dem_window`; notebook 15 |
+| Low spot | The lowest DEM cell, outside building footprints, within 50 ft of a sensor's published location, provided it lies inside the circle (more than 1 ft from its edge); otherwise there is no dip within 50 ft | **Judgment call:** about a sidewalk plus half a roadway, the area FloodNet's "lowest nearby point" plausibly refers to. Notebook 15 repeats it at 25 and 100 ft (Appendix A1) and checks it against the nearest DEP catch basin, since inlets are built at low points | notebook 15 section 4 |
+| Sensor-to-low-spot difference (DEM) | DEM elevation at the sensor's published location minus at the low spot; also the range over cells within 10 ft of that location on the sidewalk side of the nearest curb line | DEM reading. **Judgment call:** 10 ft allows for the sensor's mounting point not being published; the sidewalk side because sensors hang over the sidewalk (caveat 1). Where the ground rises steeply behind the curb the range is wide and can't confirm an offset by containing it; notebook 15 Appendix A2 prints it at 3, 5 and 15 ft. **Judgment call:** whether the DEM agrees with FloodNet's offset is judged within 3 ft of the published location, allowing for a few feet of error in it; Appendix A2 shows 5 ft. Notebook 15 also prints the nearest sidewalk cell where the DEM gives FloodNet's offset | notebook 15 sections 4 and 6 |
+| Ponding potential, spill depth | Cells at or below a level water surface connected (8-neighbour, buildings excluded) to the low spot, raised in 1 in steps; the dip spills at the first level whose wet area takes in a cell lower than the low spot or touches the edge of the square. Lower ground means the dip overflows into a neighbouring depression; the two pool together only once that one is full, which depends on its own way out, possibly beyond the square. The ground beyond the edge is unknown and could rise again, so a spill found only at the edge is a lower bound and is reported as "at least". The notebook prints which rule fired, where the dip overflows and what lies beyond. Spill depth is reported as the 1 in range it lies in; volume (and area) against depth is the dip's storage curve. The Flood Maps comparison counts the contiguous area where water would stand ≥ 4 in deep with the dip full | Depression storage by flat filling (Planchon & Darboux 2001), cross-checked by a priority-flood fill of the square (Barnes et al. 2014; notebook 15 Appendix A4), which shares the edge assumption, so it checks the calculation, not the rim. A level surface is a fair first approximation within one dip (caveat 11), not beyond it. Buildings as voids and the 4 in / 12 in tiers follow DEP's Flood Maps method (Stormwater Resiliency Plan 2021, Appendix B); its 0.25-acre minimum is quoted for comparison, not applied. 1 in steps are a display resolution. **Teaching estimate, not a flood extent** | notebook 15 section 5 |
+| Depth at the low spot (estimate) | Sensor depth plus the height difference, either FloodNet's `lowest_point_height_delta_inches` or the DEM's; compared with the spill depth as a range over both differences and the DEM's range within 3 ft of the published location | FloodNet's own example (data description; caveat 1). Assumes a level water surface between sensor and low spot; flowing water slopes, which makes the estimate rougher | notebook 15 section 6 |
 
 ## FloodNet data caveats
 
@@ -283,6 +298,25 @@ themselves.
     the street, not above a datum, so a site's flood level is a gauge reading,
     not a water level on the street.
 
+### Terrain (Engineering notebook 15)
+15. **An elevation model is a smoothed, dated picture of the ground.** NYC's
+    2017 DEM is built from LiDAR flown in May 2017; resurfacing, curb work
+    and construction since then aren't in it. The LiDAR's published accuracy
+    on open ground is about 1.5 in RMSE (2.9 in at 95 % confidence), and
+    about 1 in between overlapping flight lines (Quantum Spatial 2017); the
+    1 ft DEM interpolated from it, and ground at curbs, can be worse: parked
+    cars hide the gutter from the laser, and the lowest of many cells is
+    pulled low by random error, so a height difference to a low spot is less
+    certain than the published figures, by an amount no source gives. Its
+    1 ft cells blur a curb (a step of a few inches over less than a foot)
+    into a slope, so it can't show exactly where water tops the curb. The copy
+    served by NYS ITS is in metres although the city's metadata gives feet:
+    check units before use (notebook 15 checks that every converted height
+    is a whole hundredth of a foot, and compares the city's road spot
+    heights, a separate 2022 survey with its own, larger error). Terrain
+    says where water could pond, not where it did (caveat 11), and nothing
+    about the drains and sewers beneath the street (caveat 4).
+
 ## Time zones
 Flood start and end times are published in UTC (the data dictionary labels them
 GMT), with no offset in the values. The notebooks keep these UTC columns and add
@@ -359,6 +393,25 @@ References for the Engineering notebooks (10–14):
 - Code of Federal Regulations, 40 CFR 122.21(g)(7)(ii): storm-event sampling
   requirements (storm events greater than 0.1 inch, at least 72 hours after
   the previous measurable event).
+
+References for notebook 15:
+- Barnes, R., Lehman, C., & Mulla, D. (2014). Priority-flood: An optimal
+  depression-filling and watershed-labeling algorithm for digital elevation
+  models. *Computers & Geosciences*, 62, 117–127.
+  <https://doi.org/10.1016/j.cageo.2013.04.024>
+- City of New York. Metadata for the 2017 elevation products
+  ([Hydroflattened DEM](https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_HydroflattenedDigitalElevationModel.md))
+  and the planimetric database
+  ([Capture Rules](https://github.com/CityOfNewYork/nyc-planimetrics/blob/master/Capture_Rules.md)).
+- NYS ITS Geospatial Services. NYC TopoBathymetric 2017 elevation service.
+  <https://elevation.its.ny.gov/arcgis/rest/services/NYC_TopoBathymetric_2017_1_meter/ImageServer>
+- Planchon, O., & Darboux, F. (2001). A fast, simple and versatile algorithm
+  to fill the depressions of digital elevation models. *Catena*, 46, 159–176.
+- Quantum Spatial (2017). *New York City Topobathymetric LiDAR Technical Data
+  Report.* Copy at NOAA Office for Coastal Management:
+  <https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9306/supplemental/New_York_City_2017_Topobathymetric_LiDAR_Report_FINAL.pdf>
+- The Stormwater Resiliency Plan (2021), listed above, Appendix B: Modeling
+  Approach.
 
 **Citing the data.** FloodNet asks that publications list the project as
 "FloodNet (New York University and The City University of New York)" and cite
