@@ -2,7 +2,7 @@
 # Run inside the floodnet_env conda environment.
 #   make notebooks    re-run notebooks 01-09 on the data already in data/
 #   make refresh      download new data (notebook 00), then re-run 01-09
-#   make engineering  re-run notebooks 10-15, only when asked: they teach
+#   make engineering  re-run notebooks 10-16, only when asked: they teach
 #                     methods and don't need the latest data. They download
 #                     rain and tide records if FloodNet's data have moved on.
 

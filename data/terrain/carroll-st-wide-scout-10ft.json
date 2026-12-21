@@ -1,0 +1,36 @@
+{
+ "source": "https://elevation.its.ny.gov/arcgis/rest/services/NYC_TopoBathymetric_2017_1_meter/ImageServer/exportImage",
+ "bounds": [
+  982663,
+  179664,
+  994663,
+  191664
+ ],
+ "cell_ft": 10,
+ "resample": "nearest",
+ "water_below_ft": 1.0,
+ "shape": [
+  1200,
+  1200
+ ],
+ "units": "ft above NAVD88 (served in metres, divided by 0.3048)",
+ "fetched_utc": "2026-12-20T23:22:32+00:00",
+ "tiles": [
+  {
+   "bbox": [
+    982663,
+    179664,
+    994663,
+    191664
+   ],
+   "size": [
+    1200,
+    1200
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 9570,
+   "missing_cells": 43220,
+   "passed": true
+  }
+ ]
+}

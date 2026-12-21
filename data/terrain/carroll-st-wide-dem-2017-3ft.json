@@ -1,0 +1,212 @@
+{
+ "source": "https://elevation.its.ny.gov/arcgis/rest/services/NYC_TopoBathymetric_2017_1_meter/ImageServer/exportImage",
+ "bounds": [
+  987063,
+  182013,
+  994413,
+  187764
+ ],
+ "cell_ft": 3,
+ "resample": "mean",
+ "water_below_ft": 1.0,
+ "shape": [
+  1917,
+  2450
+ ],
+ "units": "ft above NAVD88 (served in metres, divided by 0.3048)",
+ "fetched_utc": "2026-12-21T03:31:28+00:00",
+ "tiles": [
+  {
+   "bbox": [
+    987063,
+    185529,
+    989298,
+    187764
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 193536,
+   "missing_cells": 193536,
+   "passed": true
+  },
+  {
+   "bbox": [
+    989298,
+    185529,
+    991533,
+    187764
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    991533,
+    185529,
+    993768,
+    187764
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    993768,
+    185529,
+    994413,
+    187764
+   ],
+   "size": [
+    645,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    987063,
+    183294,
+    989298,
+    185529
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 32708,
+   "missing_cells": 32708,
+   "passed": true
+  },
+  {
+   "bbox": [
+    989298,
+    183294,
+    991533,
+    185529
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    991533,
+    183294,
+    993768,
+    185529
+   ],
+   "size": [
+    2235,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    993768,
+    183294,
+    994413,
+    185529
+   ],
+   "size": [
+    645,
+    2235
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    987063,
+    182013,
+    989298,
+    183294
+   ],
+   "size": [
+    2235,
+    1281
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    989298,
+    182013,
+    991533,
+    183294
+   ],
+   "size": [
+    2235,
+    1281
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    991533,
+    182013,
+    993768,
+    183294
+   ],
+   "size": [
+    2235,
+    1281
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  },
+  {
+   "bbox": [
+    993768,
+    182013,
+    994413,
+    183294
+   ],
+   "size": [
+    645,
+    1281
+   ],
+   "whole_hundredths_share": 1.0,
+   "water_cells": 0,
+   "missing_cells": 0,
+   "passed": true
+  }
+ ]
+}

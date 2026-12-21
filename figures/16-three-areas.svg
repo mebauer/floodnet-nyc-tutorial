@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>Three answers to "where does the water come from?": a terrain contributing area, an engineered drainage subcatchment and a sewershed, drawn on the same small grid of city blocks. Conceptual sketch, not to scale and not a real street.</title>
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- Shared block grid, drawn once per panel -->
+  <defs>
+    <g id="blocks">
+      <rect x="20" y="40" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="120" y="40" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="220" y="40" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="20" y="120" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="120" y="120" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="220" y="120" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="20" y="200" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="120" y="200" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="220" y="200" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="20" y="280" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="120" y="280" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+      <rect x="220" y="280" width="80" height="60" fill="#d9d9d9" stroke="#999"/>
+    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4477AA"/>
+    </marker>
+    <marker id="arrowR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#AA3377"/>
+    </marker>
+  </defs>
+
+  <!-- Panel A: terrain contributing area -->
+  <g transform="translate(0,40)">
+    <text x="160" y="-20" text-anchor="middle" font-weight="bold">A. Terrain contributing area</text>
+    <text x="160" y="-4" text-anchor="middle" font-size="12">everything uphill whose surface flow ends here,</text>
+    <text x="160" y="12" text-anchor="middle" font-size="12">if nothing drains on the way</text>
+    <use href="#blocks"/>
+    <rect x="12" y="32" width="296" height="316" fill="#4477AA" fill-opacity="0.15" stroke="#4477AA" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <text x="16" y="28" font-size="12" fill="#4477AA">uphill</text>
+    <line x1="110" y1="45" x2="110" y2="335" stroke="#4477AA" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <line x1="210" y1="45" x2="210" y2="335" stroke="#4477AA" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <circle cx="110" cy="350" r="9" fill="#EE6677" stroke="#000"/>
+    <text x="125" y="368" font-size="12">the corner</text>
+  </g>
+
+  <!-- Panel B: engineered drainage subcatchment -->
+  <g transform="translate(320,40)">
+    <text x="160" y="-20" text-anchor="middle" font-weight="bold">B. Engineered subcatchment</text>
+    <text x="160" y="-4" text-anchor="middle" font-size="12">the area an engineer assigns to one inlet,</text>
+    <text x="160" y="12" text-anchor="middle" font-size="12">drawn from streets, pipes and manholes</text>
+    <use href="#blocks"/>
+    <rect x="102" y="262" width="116" height="86" fill="#228833" fill-opacity="0.2" stroke="#228833" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <line x1="110" y1="45" x2="110" y2="105" stroke="#4477AA" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="110" y1="125" x2="110" y2="185" stroke="#4477AA" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="110" y1="205" x2="110" y2="265" stroke="#4477AA" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="110" y1="285" x2="110" y2="340" stroke="#4477AA" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="104" y="105" width="12" height="12" fill="#228833" stroke="#000"/>
+    <rect x="104" y="185" width="12" height="12" fill="#228833" stroke="#000"/>
+    <rect x="104" y="265" width="12" height="12" fill="#228833" stroke="#000"/>
+    <rect x="104" y="344" width="12" height="12" fill="#228833" stroke="#000"/>
+    <text x="125" y="375" font-size="12">inlets (squares) are meant to catch</text>
+    <text x="125" y="391" font-size="12">gutter flow close to where it starts</text>
+  </g>
+
+  <!-- Panel C: sewershed -->
+  <g transform="translate(640,40)">
+    <text x="160" y="-20" text-anchor="middle" font-weight="bold">C. Sewershed</text>
+    <text x="160" y="-4" text-anchor="middle" font-size="12">the area whose pipes lead to one outfall;</text>
+    <text x="160" y="12" text-anchor="middle" font-size="12">pipes can cross surface divides</text>
+    <use href="#blocks"/>
+    <path d="M12,32 H308 V348 H12 Z" fill="#AA3377" fill-opacity="0.1" stroke="#AA3377" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <line x1="110" y1="110" x2="110" y2="350" stroke="#AA3377" stroke-width="4"/>
+    <line x1="210" y1="110" x2="210" y2="350" stroke="#AA3377" stroke-width="4"/>
+    <line x1="110" y1="350" x2="300" y2="350" stroke="#AA3377" stroke-width="4" marker-end="url(#arrowR)"/>
+    <text x="300" y="375" font-size="12" fill="#AA3377" text-anchor="end">to the outfall</text>
+    <text x="20" y="391" font-size="12">underground: the street can't show it</text>
+  </g>
+
+  <text x="480" y="462" text-anchor="middle" font-size="12" fill="#555">Conceptual sketch, not to scale and not a real street. The three boundaries answer different questions and need not match.</text>
+</svg>

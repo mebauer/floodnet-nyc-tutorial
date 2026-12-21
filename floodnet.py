@@ -28,6 +28,7 @@ module still imports in environments where geopandas is not installed.
 """
 
 import ast
+import heapq
 import io
 import json
 import os
@@ -1081,6 +1082,251 @@ def fetch_dem_window(x_ft, y_ft, half_width_ft, path, max_mb=20, max_px=4000):
         raise
     part.replace(path)
     return path, params
+
+
+M_PER_FT = 0.3048  # international foot, the conversion the state's server used
+
+
+def _off_grid_share(values_ft, per_ft, tolerance):
+    """Return the share of finite `values_ft` off whole multiples of 1/`per_ft` ft."""
+    scaled = values_ft[np.isfinite(values_ft)] * per_ft
+    return float((np.abs(scaled - np.round(scaled)) >= tolerance).mean())
+
+
+def _dem_area_request(bbox, size):
+    """Return `exportImage` parameters for `bbox` (x0, y0, x1, y1) and `size`."""
+    return {
+        "bbox": ",".join(str(v) for v in bbox),
+        "bboxSR": 2263,
+        "imageSR": 2263,
+        "size": f"{size[0]},{size[1]}",
+        "format": "tiff",
+        "pixelType": "F32",
+        "noData": -9999,
+        "interpolation": "RSP_NearestNeighbor",
+        "f": "image",
+    }
+
+
+def _read_dem_tile(response, bbox, size):
+    """Return a tile's heights in feet (NaN where missing), or raise `RuntimeError`."""
+    from rasterio.io import MemoryFile
+
+    content_type = response.headers.get("Content-Type", "")
+    if "tiff" not in content_type:
+        raise RuntimeError(f"Expected a GeoTIFF, got {content_type!r}.")
+    with MemoryFile(response.content) as memory, memory.open() as src:
+        ok = (
+            src.crs is not None
+            and src.crs.to_epsg() == 2263
+            and src.shape == (size[1], size[0])
+            and all(abs(a - b) <= 0.5 for a, b in zip(src.bounds, bbox))
+        )
+        if not ok:
+            raise RuntimeError(f"The server's tile doesn't match the request {bbox}.")
+        metres = src.read(1).astype("float64")
+    return np.where(metres == -9999, np.nan, metres / M_PER_FT)
+
+
+def _check_dem_area(path, sidecar_path, bounds, cell_ft, resample, water_below_ft):
+    """Return the saved area's sidecar, or raise `RuntimeError` unless it's usable."""
+    import rasterio
+
+    advice = "delete both files to fetch again."
+    if not sidecar_path.exists():
+        raise RuntimeError(f"{path} has no sidecar {sidecar_path.name}; {advice}")
+    try:
+        sidecar = json.loads(sidecar_path.read_text())
+        same_request = (
+            tuple(sidecar["bounds"]) == tuple(bounds)
+            and sidecar["cell_ft"] == cell_ft
+            and sidecar["resample"] == resample
+            and sidecar["water_below_ft"] == water_below_ft
+            and all(tile["passed"] for tile in sidecar["tiles"])
+        )
+        saved_shape = tuple(sidecar["shape"])
+    except (ValueError, KeyError, TypeError) as error:
+        raise RuntimeError(f"{sidecar_path} is unreadable; {advice}") from error
+    if not same_request:
+        raise RuntimeError(f"{sidecar_path} is for another request; {advice}")
+    try:
+        with rasterio.open(path) as src:
+            shape_ok = src.shape == saved_shape
+            crs_ok = src.crs is not None and src.crs.to_epsg() == 2263
+            bounds_ok = all(abs(a - b) < 1e-6 for a, b in zip(src.bounds, bounds))
+            # Read every cell: a truncated file fails here, not later.
+            values = src.read(1).astype("float64")
+    except rasterio.errors.RasterioError as error:
+        raise RuntimeError(f"{path} is not a readable GeoTIFF; {advice}") from error
+    if not (shape_ok and crs_ok and bounds_ok):
+        raise RuntimeError(f"{path} doesn't match {bounds}; {advice}")
+
+    # Units check on the saved values: a mean of nine whole hundredths of a foot
+    # is a whole multiple of 1/900 ft; a single cell is a whole hundredth.
+    per_ft, tolerance = (900, 0.1) if resample == "mean" else (100, 0.01)
+    if _off_grid_share(values, per_ft, tolerance) > 0:
+        raise RuntimeError(f"{path} fails the units check (1/{per_ft} ft); {advice}")
+    return sidecar
+
+
+def fetch_dem_area(
+    bounds, cell_ft, path, resample="mean", water_below_ft=None, max_mb=20, max_px=4000
+):
+    """Fetch a rectangle of NYC's 2017 DEM at a coarser cell size and save it in feet.
+
+    `bounds` (tuple) is `(x0, y0, x1, y1)` in New York State Plane, Long Island
+    zone, US feet (EPSG:2263), on whole feet of the DEM's 1 ft grid, with both
+    sides whole multiples of `cell_ft` (int). `path` (a `Path`) is where the
+    GeoTIFF is saved, in feet above NAVD88 (÷ 0.3048, METHODS.md, "Elevation
+    model"), with a JSON sidecar beside it (same name, `.json`) recording each
+    request and its checks; fetch times are UTC.
+
+    `resample="mean"` (METHODS.md, "Elevation model, wide area") fetches the
+    1 ft DEM in tiles whose edges fall on the `cell_ft` grid, checks each tile's
+    units (every height a whole hundredth of a foot), and averages each
+    `cell_ft` × `cell_ft` block; a block holding a missing cell is missing (NaN).
+    Only the averaged raster is kept. `resample="nearest"` makes one request at
+    `cell_ft` cells, nearest neighbour, so every value is an original 1 ft cell
+    (used for a coarse scout).
+
+    If `water_below_ft` (float, ft above NAVD88, or None for no rule) is given,
+    lower cells are taken as water and set missing before the units check and
+    the averaging: the state flattened water surfaces in metres (the Gowanus
+    Canal at exactly 0.2 m), so they aren't the city's hundredths of a foot.
+    Choose it per site, below every street: land that low would silently
+    become water. Missing cells are outlets for routing (METHODS.md, "Terrain
+    conditioning"). Each tile's counts of water and of all missing cells (water
+    included) are in the sidecar.
+
+    Storage guard: the saved raster's size (float32) is checked against
+    `max_mb` before anything is sent, and every request against `max_mb` and
+    `max_px` pixels a side. A saved file is reused only if it matches the
+    request exactly, its sidecar is there for the same request with every tile
+    passed, it reads whole, and its values pass the units check again (whole
+    multiples of 1/900 ft after averaging, of 1/100 ft for nearest).
+
+    Returns `(path, sidecar)`. Raises `ValueError` if the guard refuses the
+    request or `bounds` isn't on the grid, and `RuntimeError` if a tile or a
+    saved file is unusable.
+    """
+    import rasterio
+    from rasterio.transform import from_origin
+
+    # Check the request and the guard before sending anything.
+    if resample not in ("mean", "nearest"):
+        raise ValueError(f"resample must be 'mean' or 'nearest', not {resample!r}.")
+    if not all(float(v).is_integer() for v in bounds):
+        raise ValueError(f"{bounds} isn't on whole feet.")
+    x0, y0, x1, y1 = (int(v) for v in bounds)
+    width_ft, height_ft = x1 - x0, y1 - y0
+    if width_ft % cell_ft or height_ft % cell_ft:
+        raise ValueError(f"{bounds} isn't in multiples of {cell_ft} ft.")
+    n_cols, n_rows = width_ft // cell_ft, height_ft // cell_ft
+    saved_mb = n_cols * n_rows * 4 / 1e6
+    if saved_mb > max_mb:
+        raise ValueError(f"Refused: the saved raster would be {saved_mb:.1f} MB.")
+
+    path = Path(path)
+    sidecar_path = path.with_suffix(".json")
+    if path.exists():
+        return path, _check_dem_area(
+            path, sidecar_path, bounds, cell_ft, resample, water_below_ft
+        )
+
+    # One request per tile; for "nearest" the whole area is one tile.
+    if resample == "nearest":
+        tile_ft, px_per_ft = max(width_ft, height_ft), 1 / cell_ft
+    else:
+        side_px = min(max_px, int((max_mb * 1e6 / 4) ** 0.5))
+        tile_ft, px_per_ft = side_px // cell_ft * cell_ft, 1
+    out = np.full((n_rows, n_cols), np.nan, dtype="float32")
+    tiles = []
+    for ty in range(y1, y0, -tile_ft):
+        for tx in range(x0, x1, tile_ft):
+            bbox = (tx, max(ty - tile_ft, y0), min(tx + tile_ft, x1), ty)
+            size = (
+                round((bbox[2] - bbox[0]) * px_per_ft),
+                round((bbox[3] - bbox[1]) * px_per_ft),
+            )
+            if max(size) > max_px or size[0] * size[1] * 4 / 1e6 > max_mb:
+                raise ValueError(f"Refused: a {size} px tile is over the guard.")
+            params = _dem_area_request(bbox, size)
+            heights = _read_dem_tile(
+                _get(f"{DEM_2017_URL}/exportImage", params, timeout=120), bbox, size
+            )
+
+            # Water's flattened surface is in metres, not the city's hundredths.
+            water = np.zeros(heights.shape, bool)
+            if water_below_ft is not None:
+                water = heights < water_below_ft
+                heights[water] = np.nan
+
+            # Fail loudly: heights off the hundredths mean the units are wrong.
+            off_grid = _off_grid_share(heights, 100, 0.01)
+            if off_grid > 0:
+                raise RuntimeError(f"Tile {bbox}: {off_grid:.1%} off the hundredths.")
+            tiles.append(
+                {
+                    "bbox": list(bbox),
+                    "size": list(size),
+                    "whole_hundredths_share": 1 - off_grid,
+                    "water_cells": int(water.sum()),
+                    "missing_cells": int(np.isnan(heights).sum()),
+                    "passed": True,
+                }
+            )
+
+            # Average each block (NaN if any cell is missing) and place it.
+            if resample == "mean":
+                rows, cols = heights.shape
+                heights = heights.reshape(
+                    rows // cell_ft, cell_ft, cols // cell_ft, cell_ft
+                ).mean(axis=(1, 3))
+            row0 = (y1 - bbox[3]) // cell_ft
+            col0 = (bbox[0] - x0) // cell_ft
+            rows, cols = heights.shape
+            out[row0 : row0 + rows, col0 : col0 + cols] = heights
+
+    # Save the raster and the sidecar under temporary names, then rename: the
+    # sidecar first, so a raster is never left without one.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sidecar = {
+        "source": f"{DEM_2017_URL}/exportImage",
+        "bounds": list(bounds),
+        "cell_ft": cell_ft,
+        "resample": resample,
+        "water_below_ft": water_below_ft,
+        "shape": [n_rows, n_cols],
+        "units": "ft above NAVD88 (served in metres, divided by 0.3048)",
+        "fetched_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "tiles": tiles,
+    }
+    part = path.with_name(path.name + ".part")
+    sidecar_part = sidecar_path.with_name(sidecar_path.name + ".part")
+    profile = {
+        "driver": "GTiff",
+        "height": n_rows,
+        "width": n_cols,
+        "count": 1,
+        "dtype": "float32",
+        "crs": "EPSG:2263",
+        "transform": from_origin(x0, y1, cell_ft, cell_ft),
+        "nodata": np.nan,
+        "compress": "deflate",
+        "predictor": 3,
+    }
+    try:
+        with rasterio.open(part, "w", **profile) as dst:
+            dst.write(out, 1)
+        sidecar_part.write_text(json.dumps(sidecar, indent=1))
+        sidecar_part.replace(sidecar_path)
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
+        sidecar_part.unlink(missing_ok=True)
+    return path, _check_dem_area(
+        path, sidecar_path, bounds, cell_ft, resample, water_below_ft
+    )
 
 
 def _check_feature_collection(text, limit):
@@ -2445,6 +2691,90 @@ def triangle_storm(total_in, duration_min, length_min=180):
     peak_in_hr = 2 * total_in / (duration_min / 60)
     return np.interp(t, [0, duration_min / 2, duration_min], [0, peak_in_hr, 0],
                      right=0)
+
+
+# --- Terrain
+
+
+def fill_depressions(
+    heights,
+    passable,
+    outlets=None,
+    outlet_level=None,
+    epsilon=False,
+    block_wall_diagonals=False,
+    return_reached=False,
+):
+    """Return `heights` with every dip filled flat to its spill level.
+
+    `heights` (a 2-D float64 array) is the ground; squares where `passable` (a
+    boolean array of the same shape) is False (buildings) are walls. Water
+    leaves across the map's edge and, if given, at the cells where `outlets` (a
+    boolean array) is True. Those enter at `outlet_level` (a float or an array;
+    default their own height) and are never filled, so a dip given as an outlet
+    at its full level drains everything that reaches it (METHODS.md, "Pour point
+    (dip)"). Priority flood (Barnes et al. 2014): grow inward from the outlets,
+    always from the lowest square reached so far.
+
+    With `epsilon`, each newly reached square is raised at least to the next
+    representable number above the square it was reached from, so filled flats
+    still slope gently toward their outlet and every square drains
+    (Priority-Flood+ε). With `block_wall_diagonals`, water can't step diagonally
+    between two walls that meet at a corner (METHODS.md, "Terrain
+    conditioning"). Both default to off, which is notebook 15's fill.
+
+    Returns the filled heights, or `(filled, reached)` with `return_reached`;
+    `reached` marks the squares water from an outlet can reach. Squares it can't
+    reach (walled in by buildings) keep their own heights.
+    """
+    # Fail loudly: a missing height would break the queue's ordering silently.
+    if np.isnan(heights[passable]).any():
+        raise ValueError("Open squares have no height (NaN): make them walls.")
+    filled = heights.copy()
+    done = ~passable
+    queue = []
+    n_rows, n_cols = heights.shape
+
+    # Extra outlets enter at their own level and are never filled; first, so an
+    # outlet on the edge enters at its level too.
+    if outlets is not None:
+        levels = np.broadcast_to(
+            heights if outlet_level is None else outlet_level, heights.shape
+        )
+        for r, c in zip(*np.nonzero(outlets & passable)):
+            filled[r, c] = levels[r, c]
+            heapq.heappush(queue, (filled[r, c], r, c))
+            done[r, c] = True
+
+    # The map's edge: water leaves across it at the ground's own height.
+    for r, c in zip(*np.nonzero(passable)):
+        if (r in (0, n_rows - 1) or c in (0, n_cols - 1)) and not done[r, c]:
+            heapq.heappush(queue, (heights[r, c], r, c))
+            done[r, c] = True
+
+    while queue:
+        level, r, c = heapq.heappop(queue)
+        floor = np.nextafter(level, np.inf) if epsilon else level
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < n_rows and 0 <= nc < n_cols and not done[nr, nc]:
+                    # A diagonal step between two walls would slip through a
+                    # corner where buildings meet.
+                    if (
+                        block_wall_diagonals
+                        and dr
+                        and dc
+                        and not passable[nr, c]
+                        and not passable[r, nc]
+                    ):
+                        continue
+                    done[nr, nc] = True
+                    filled[nr, nc] = max(heights[nr, nc], floor)
+                    heapq.heappush(queue, (filled[nr, nc], nr, nc))
+    if return_reached:
+        return filled, done & passable
+    return filled
 
 
 # ===========================================================================
