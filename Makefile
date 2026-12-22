@@ -2,7 +2,7 @@
 # Run inside the floodnet_env conda environment.
 #   make notebooks    re-run notebooks 01-09 on the data already in data/
 #   make refresh      download new data (notebook 00), then re-run 01-09
-#   make engineering  re-run notebooks 10-16, only when asked: they teach
+#   make engineering  re-run notebooks 10-18, only when asked: they teach
 #                     methods and don't need the latest data. They download
 #                     rain and tide records if FloodNet's data have moved on.
 
@@ -14,7 +14,9 @@ EXECUTE      = $(JUPYTER) nbconvert --to notebook --execute --inplace
 
 .PHONY: notebooks refresh engineering
 
-# All in order: 11-14 read the rain records notebook 10 writes.
+# All in order: 11-14 read the rain records notebook 10 writes, and 17 reads
+# 15's storage curve and 16's area (and streams the land cover, about 0.5 GB,
+# if its saved clip is missing).
 engineering:
 	@$(MAKE) --no-print-directory notebooks ANALYSIS="$(ENGINEERING)"
 

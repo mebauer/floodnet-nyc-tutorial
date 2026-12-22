@@ -10,7 +10,8 @@ into its own module:
                                     latest_new_events, previous_cutoff,
                                     load_tide_products, load_noaa_reference,
                                     fetch_example, fetch_dem_window,
-                                    fetch_open_data_box)
+                                    fetch_open_data_box,
+                                    fetch_land_cover_area)
     Analysis    ->  analysis.py    (to_local_time, time_to_threshold,
                                     storm_events, build_rain_episodes,
                                     days_deployed, distance_km, nearest_gauge,
@@ -31,8 +32,13 @@ import ast
 import heapq
 import io
 import json
+import math
 import os
+import shutil
+import tempfile
 import time
+import zipfile
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -71,7 +77,7 @@ EVENT_KEY = ["sensor_id", "flood_start_time"]
 SYNODIC_DAYS = 29.530589
 NEW_MOON_EPOCH = datetime(2000, 1, 6, 14, 20, tzinfo=timezone.utc)
 
-# Rain gauges used by the Engineering notebooks (METHODS.md, "Rain gauge for a
+# Rain gauges used by the Engineering notebooks (ENGINEERING.md, "Rain gauge for a
 # sensor"). Coordinates from the Iowa Environmental Mesonet station tables.
 RAIN_GAUGES = [
     # (station id, name, network, latitude, longitude)
@@ -85,7 +91,7 @@ RAIN_GAUGES = [
     ("JFK", "JFK Airport (ASOS)", "ASOS", 40.63861, -73.76222),
 ]
 
-# Tide gauges used by the Engineering notebooks (METHODS.md, "Tide gauge for a
+# Tide gauges used by the Engineering notebooks (ENGINEERING.md, "Tide gauge for a
 # sensor"). All report 6-minute water level in feet above NAVD88. NOAA's Bergen
 # Point gauge (Kill Van Kull) is left out: it has no published NAVD88 tie.
 TIDE_GAUGES = [
@@ -100,7 +106,7 @@ TIDE_GAUGES = [
 ]
 
 # The invented street of notebooks 11 and 12: round illustrative values with no
-# grounded basis, not measurements of any street (METHODS.md, "Toy street").
+# grounded basis, not measurements of any street (ENGINEERING.md, "Toy street").
 TOY_STREET = {
     "area_acres": 1.0,     # contributing area, acres (1 acre = 43,560 ft²)
     "runoff_share": 0.9,   # share of rain that runs off a mostly paved area
@@ -535,7 +541,7 @@ def download_mesonet_hourly(station_ids, start, end):
     on request. Its real-time hourly totals are relayed through NOAA's
     Hydrometeorological Automated Data System (HADS) and archived by the Iowa
     Environmental Mesonet (IEM), which is what this reads. These values have
-    not been through the Mesonet's own QC (METHODS.md caveat 13).
+    not been through the Mesonet's own QC (ENGINEERING.md caveat 13).
 
     Values are returned **as transmitted**, because the feed is not consistent:
     hourly totals (SHEF code `PPH...`) arrive in millimetres until late 2024
@@ -593,7 +599,7 @@ def download_asos_hourly(station, start, end):
     Routine METARs are issued near :51 past each hour, and `p01i` is the
     rainfall since the previous routine report, in inches. Each report is
     assigned to the next clock hour, so "hour ending 14:00" covers 12:51-13:51
-    UTC: a 9-minute offset from the Mesonet's clock hours (METHODS.md, "Hourly
+    UTC: a 9-minute offset from the Mesonet's clock hours (ENGINEERING.md, "Hourly
     rainfall"). Trace amounts become 0.
 
     `station` (str) is the IEM id ("NYC", "LGA", "JFK"); `start` and `end`
@@ -806,7 +812,7 @@ def load_tide_products(
     series are large and stay in `cache_dir` (git-ignored); they are
     downloaded only if missing or short of the cutoff.
 
-    High and low waters follow `high_waters` (METHODS.md, "High water"); low
+    High and low waters follow `high_waters` (ENGINEERING.md, "High water"); low
     waters are the high waters of the inverted series.
 
     Returns (products, rebuilt): a dict of Polars DataFrames keyed
@@ -974,7 +980,7 @@ def fetch_example(url, params, path):
 
 # NYC's 2017 bare-earth DEM (hydroflattened), 1 ft cells, as served by NYS ITS
 # Geospatial Services: values are metres above NAVD88, although the city's
-# metadata gives feet (METHODS.md, "Elevation model"; caveat 15).
+# metadata gives feet (ENGINEERING.md, "Elevation model"; caveat 15).
 DEM_2017_URL = (
     "https://elevation.its.ny.gov/arcgis/rest/services/"
     "NYC_TopoBathymetric_2017_1_meter/ImageServer"
@@ -1020,7 +1026,7 @@ def fetch_dem_window(x_ft, y_ft, half_width_ft, path, max_mb=20, max_px=4000):
     square's side. The square is snapped to whole feet so its cells line up
     with the DEM's own 1 ft grid. One `exportImage` request to the NYS ITS
     ImageServer, nearest neighbour, values as served: metres above NAVD88
-    (METHODS.md, "Elevation model"). `path` (a `Path`) is where the GeoTIFF is
+    (ENGINEERING.md, "Elevation model"). `path` (a `Path`) is where the GeoTIFF is
     saved; a file already there is checked and reused, so later runs need no
     network. It is reused if its corners are within 5 ft of the request, so a
     small correction to a sensor's published position doesn't force a new
@@ -1177,11 +1183,11 @@ def fetch_dem_area(
     `bounds` (tuple) is `(x0, y0, x1, y1)` in New York State Plane, Long Island
     zone, US feet (EPSG:2263), on whole feet of the DEM's 1 ft grid, with both
     sides whole multiples of `cell_ft` (int). `path` (a `Path`) is where the
-    GeoTIFF is saved, in feet above NAVD88 (÷ 0.3048, METHODS.md, "Elevation
+    GeoTIFF is saved, in feet above NAVD88 (÷ 0.3048, ENGINEERING.md, "Elevation
     model"), with a JSON sidecar beside it (same name, `.json`) recording each
     request and its checks; fetch times are UTC.
 
-    `resample="mean"` (METHODS.md, "Elevation model, wide area") fetches the
+    `resample="mean"` (ENGINEERING.md, "Elevation model, wide area") fetches the
     1 ft DEM in tiles whose edges fall on the `cell_ft` grid, checks each tile's
     units (every height a whole hundredth of a foot), and averages each
     `cell_ft` × `cell_ft` block; a block holding a missing cell is missing (NaN).
@@ -1194,7 +1200,7 @@ def fetch_dem_area(
     the averaging: the state flattened water surfaces in metres (the Gowanus
     Canal at exactly 0.2 m), so they aren't the city's hundredths of a foot.
     Choose it per site, below every street: land that low would silently
-    become water. Missing cells are outlets for routing (METHODS.md, "Terrain
+    become water. Missing cells are outlets for routing (ENGINEERING.md, "Terrain
     conditioning"). Each tile's counts of water and of all missing cells (water
     included) are in the sidecar.
 
@@ -1384,6 +1390,435 @@ def fetch_open_data_box(dataset_id, bounds, path, where=None, limit=50_000):
     part.write_text(response.text)
     part.replace(path)
     return path
+
+
+# --- Land cover (NYC Land Cover 2017, 6 in; ENGINEERING.md, "Land cover")
+
+# The city's only download is one zip; these describe it as published, so a
+# re-packaged file fails loudly and a saved clip can be reused offline.
+LAND_COVER_BLOB_ID = "64c49dc7-c17f-43db-a4e3-669a28f73234"
+LAND_COVER_ZIP_URL = (
+    "https://data.cityofnewyork.us/api/views/he6d-2qns/files/"
+    f"{LAND_COVER_BLOB_ID}?download=true&filename=Land_Cover.zip"
+)
+LAND_COVER_ZIP_BYTES = 1_334_211_225
+LAND_COVER_MEMBER = "Land_Cover/NYC_2017_LiDAR_LandCover"
+LAND_COVER_ROWS, LAND_COVER_COLS = 314_414, 310_844
+LAND_COVER_ORIGIN = (912_286.93, 273_618.30)  # top-left corner, EPSG:2263 ft
+LAND_COVER_CELL_FT = 0.5
+LAND_COVER_BLOCK = 64  # cells a side; uncompressed uint8 blocks, row by row
+LAND_COVER_HEADER_BYTES = 2_987_173  # the data file's header, before the blocks
+LAND_COVER_IGE_BYTES = 97_743_545_509
+LAND_COVER_MAGIC = b"ERDAS_IMG_EXTERNAL_RASTER\x00"
+LAND_COVER_CLASSES = {
+    1: "tree canopy",
+    2: "grass/shrub",
+    3: "bare soil",
+    4: "water",
+    5: "buildings",
+    6: "roads",
+    7: "other impervious",
+    8: "railroads",
+}
+
+
+class _HttpRangeFile(io.RawIOBase):
+    """Read-only, seekable view of a URL, fetched by HTTP range requests."""
+
+    def __init__(self, url, size, timeout):
+        self.url, self.size, self.timeout, self.pos = url, size, timeout, 0
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = {0: offset, 1: self.pos + offset, 2: self.size + offset}[whence]
+        return self.pos
+
+    def readinto(self, buffer):
+        n = min(len(buffer), self.size - self.pos)
+        if n <= 0:
+            return 0
+        data = _get_range(self.url, self.pos, self.pos + n - 1, self.timeout).content
+        buffer[: len(data)] = data
+        self.pos += len(data)
+        return len(data)
+
+
+def _get_range(url, first, last, timeout):
+    """Return a 206 response for bytes `first`–`last` (inclusive) of `url`."""
+    # Socrata redirects to a storage address signed for 300 s, so every
+    # request starts again at `url` rather than reusing the redirect.
+    response = requests.get(
+        url, headers={"Range": f"bytes={first}-{last}"}, timeout=timeout
+    )
+    if response.status_code != 206:
+        raise RuntimeError(f"Range request refused ({response.status_code}): {url}")
+    return response
+
+
+def _land_cover_window(bounds):
+    """Return the window's first row and column, its shape and its top-left corner.
+
+    `bounds` (tuple) is `(x0, y0, x1, y1)` in EPSG:2263 feet; it is widened to
+    whole cells of the land cover's 0.5 ft grid.
+    """
+    x0, y0, x1, y1 = bounds
+    ox, oy = LAND_COVER_ORIGIN
+    col0 = math.floor((x0 - ox) / LAND_COVER_CELL_FT)
+    col1 = math.ceil((x1 - ox) / LAND_COVER_CELL_FT)
+    row0 = math.floor((oy - y1) / LAND_COVER_CELL_FT)
+    row1 = math.ceil((oy - y0) / LAND_COVER_CELL_FT)
+    rows_ok = 0 <= row0 < row1 <= LAND_COVER_ROWS
+    cols_ok = 0 <= col0 < col1 <= LAND_COVER_COLS
+    if not (rows_ok and cols_ok):
+        raise ValueError(f"{bounds} isn't inside the land cover's extent.")
+    corner = (ox + col0 * LAND_COVER_CELL_FT, oy - row0 * LAND_COVER_CELL_FT)
+    return row0, col0, (row1 - row0, col1 - col0), corner
+
+
+def _inflate_window(
+    chunks, row0, col0, shape, n_block_cols, header_bytes, block=64, cap_bytes=64 << 20
+):
+    """Return the window of a raw-deflated, block-ordered uint8 raster as an array.
+
+    `chunks` (iterable of bytes) is the compressed data file from its start.
+    The uncompressed file is `header_bytes` (int) of header, then `block` ×
+    `block` cells per block, blocks row by row, `n_block_cols` (int) per block
+    row. The window starts at cell (`row0`, `col0`) (ints) and has `shape`
+    (rows, cols). Reading stops after the window's last block.
+
+    No inflate call returns more than `cap_bytes` (int): empty stretches of a
+    raster compress about 1000:1, so one compressed chunk could otherwise
+    expand to a gigabyte. Raises `RuntimeError` if the data file doesn't start
+    with `LAND_COVER_MAGIC` or ends before the window.
+
+    Returns `(array, largest)`, where `largest` is the most bytes one inflate
+    call returned, for the memory check.
+    """
+    rows, cols = shape
+    block_bytes = block * block
+    brow0, brow1 = row0 // block, (row0 + rows - 1) // block
+    bcol0, bcol1 = col0 // block, (col0 + cols - 1) // block
+    n_bcols = bcol1 - bcol0 + 1
+    span_bytes = n_bcols * block_bytes
+    out = np.zeros(((brow1 - brow0 + 1) * block, n_bcols * block), np.uint8)
+
+    # One contiguous span of the uncompressed file per block row.
+    spans = [
+        (header_bytes + (br * n_block_cols + bcol0) * block_bytes, br)
+        for br in range(brow0, brow1 + 1)
+    ]
+    inflater = zlib.decompressobj(-15)
+    position, largest, span_index = 0, 0, 0
+    buffer, head = bytearray(), bytearray()
+    magic_checked = False
+
+    def take(data):
+        # Copy the part of `data` (starting at `position`) that falls in spans.
+        nonlocal span_index, buffer
+        start = position
+        while span_index < len(spans) and data:
+            span_start, block_row = spans[span_index]
+            span_end = span_start + span_bytes
+            lo, hi = max(start, span_start), min(start + len(data), span_end)
+            if lo < hi:
+                buffer += data[lo - start : hi - start]
+            if start + len(data) < span_end:
+                return
+            # The span is complete: one block row, its blocks side by side.
+            row_blocks = np.frombuffer(bytes(buffer), np.uint8).reshape(
+                n_bcols, block, block
+            )
+            r = (block_row - brow0) * block
+            out[r : r + block] = row_blocks.transpose(1, 0, 2).reshape(block, -1)
+            buffer = bytearray()
+            span_index += 1
+
+    for chunk in chunks:
+        pending = chunk
+        while pending:
+            try:
+                data = inflater.decompress(pending, cap_bytes)
+            except zlib.error as error:
+                msg = "The data file isn't a deflate stream at the expected offset."
+                raise RuntimeError(msg) from error
+            pending = inflater.unconsumed_tail
+            largest = max(largest, len(data))
+            # Fail loudly: the data file must be the one the header describes.
+            if not magic_checked:
+                head += data[: len(LAND_COVER_MAGIC) - len(head)]
+                if len(head) == len(LAND_COVER_MAGIC):
+                    if bytes(head) != LAND_COVER_MAGIC:
+                        raise RuntimeError("The data file doesn't start as expected.")
+                    magic_checked = True
+            take(data)
+            position += len(data)
+            if span_index == len(spans):
+                r, c = row0 - brow0 * block, col0 - bcol0 * block
+                return out[r : r + rows, c : c + cols].copy(), largest
+    raise RuntimeError("The data file ended before the window.")
+
+
+def _stream_land_cover(data_start, timeout):
+    """Yield the zip's compressed data file in 1 MB chunks, from `data_start` (int)."""
+    response = requests.get(
+        LAND_COVER_ZIP_URL,
+        headers={"Range": f"bytes={data_start}-"},
+        stream=True,
+        timeout=timeout,
+    )
+    if response.status_code != 206:
+        raise RuntimeError(f"Range request refused ({response.status_code}).")
+    with response:
+        yield from response.iter_content(1 << 20)
+
+
+def _read_land_cover_window(data_start, row0, col0, shape, timeout, cap_bytes):
+    """Stream the data file once and return the window, retrying once."""
+    n_block_cols = math.ceil(LAND_COVER_COLS / LAND_COVER_BLOCK)
+    for attempt in (1, 2):
+        try:
+            return _inflate_window(
+                _stream_land_cover(data_start, timeout),
+                row0,
+                col0,
+                shape,
+                n_block_cols,
+                LAND_COVER_HEADER_BYTES,
+                LAND_COVER_BLOCK,
+                cap_bytes,
+            )
+        except requests.RequestException as error:
+            # A raw deflate stream can't resume partway, so a retry starts over.
+            if attempt == 2:
+                raise RuntimeError(f"The stream failed twice: {error}") from error
+
+
+def _check_land_cover(array, transform, open_area, footprints, min_aligned=0.70):
+    """Check a land-cover window and return the share of footprints it calls buildings.
+
+    `array` (uint8) is the window with its `transform` (affine, EPSG:2263).
+    `open_area` (shapely geometry) is where no cell may be no-data (0);
+    `footprints` (list of shapely geometries) are building footprints. A cell
+    belongs to a shape if its centre does. The share counts footprint cells
+    classed buildings (5) or tree canopy (1), which can hang over roofs
+    (ENGINEERING.md, "Land cover", **judgment call** of 0.70: a misplaced window or
+    swapped stride puts most footprints on street and yard classes).
+
+    Raises `RuntimeError` if a value is outside 0–8, if a cell inside
+    `open_area` is no-data, or if the share is below `min_aligned` (float).
+    """
+    from rasterio.features import geometry_mask
+
+    if array.max() > max(LAND_COVER_CLASSES):
+        raise RuntimeError(f"Value {array.max()} isn't a land-cover class.")
+    inside = geometry_mask(
+        [open_area], out_shape=array.shape, transform=transform, invert=True
+    )
+    missing = int((array[inside] == 0).sum())
+    if missing:
+        raise RuntimeError(f"{missing:,} no-data cells inside the area.")
+    on_roof = geometry_mask(
+        footprints, out_shape=array.shape, transform=transform, invert=True
+    )
+    if not on_roof.any():
+        raise RuntimeError("No building footprint falls in the window.")
+    share = float(np.isin(array[on_roof], (1, 5)).mean())
+    if share < min_aligned:
+        msg = f"Only {share:.0%} of footprint area is buildings or canopy."
+        raise RuntimeError(msg)
+    return share
+
+
+def _open_land_cover_zip(timeout):
+    """Return the data file's offset in the zip, after checking the header.
+
+    The header files are read into a temporary folder (a few KB) and opened
+    with rasterio; their shape, corner, cell size, CRS and blocks must match
+    the constants.
+    """
+    import rasterio
+
+    size_text = _get_range(LAND_COVER_ZIP_URL, 0, 0, timeout).headers["Content-Range"]
+    size = int(size_text.rsplit("/", 1)[1])
+    if size != LAND_COVER_ZIP_BYTES:
+        raise RuntimeError(f"The zip is {size:,} bytes, not {LAND_COVER_ZIP_BYTES:,}.")
+    remote = io.BufferedReader(
+        _HttpRangeFile(LAND_COVER_ZIP_URL, size, timeout), buffer_size=1 << 16
+    )
+    archive = zipfile.ZipFile(remote)
+    data = archive.getinfo(f"{LAND_COVER_MEMBER}.ige")
+    blocks = math.ceil(LAND_COVER_ROWS / LAND_COVER_BLOCK) * math.ceil(
+        LAND_COVER_COLS / LAND_COVER_BLOCK
+    )
+    if (
+        data.file_size != LAND_COVER_IGE_BYTES
+        or data.compress_type != zipfile.ZIP_DEFLATED
+        or LAND_COVER_HEADER_BYTES + blocks * LAND_COVER_BLOCK**2 != data.file_size
+    ):
+        raise RuntimeError("The data file's size or compression has changed.")
+
+    with tempfile.TemporaryDirectory() as folder:
+        for suffix in (".img", ".img.aux.xml"):
+            name = Path(LAND_COVER_MEMBER).name + suffix
+            (Path(folder) / name).write_bytes(archive.read(LAND_COVER_MEMBER + suffix))
+        header = Path(folder) / (Path(LAND_COVER_MEMBER).name + ".img")
+        with rasterio.open(header) as ds:
+            t = ds.transform
+            ok = (
+                (ds.height, ds.width) == (LAND_COVER_ROWS, LAND_COVER_COLS)
+                and ds.dtypes[0] == "uint8"
+                and ds.block_shapes[0] == (LAND_COVER_BLOCK, LAND_COVER_BLOCK)
+                and ds.crs.to_epsg() == 2263
+                and np.allclose((t.c, t.f), LAND_COVER_ORIGIN)
+                and np.allclose((t.a, -t.e), LAND_COVER_CELL_FT)
+            )
+    if not ok:
+        raise RuntimeError("The land cover's header has changed.")
+
+    # The compressed data starts after the member's local header.
+    local = _get_range(
+        LAND_COVER_ZIP_URL, data.header_offset, data.header_offset + 29, timeout
+    ).content
+    name_length = int.from_bytes(local[26:28], "little")
+    extra_length = int.from_bytes(local[28:30], "little")
+    return data.header_offset + 30 + name_length + extra_length
+
+
+def fetch_land_cover_area(
+    bounds,
+    path,
+    open_area,
+    footprints,
+    max_mb_array=200,
+    min_free_gb=1,
+    inflate_cap_mb=64,
+    timeout=60,
+):
+    """Fetch NYC's 2017 land cover over a rectangle and save it as a GeoTIFF.
+
+    `bounds` (tuple) is `(x0, y0, x1, y1)` in New York State Plane, Long
+    Island zone, US feet (EPSG:2263), widened to whole 0.5 ft cells. `path` (a
+    `Path`) is where the clip is saved (uint8, nodata 0), with a JSON sidecar
+    beside it (same name, `.json`). `open_area` (shapely geometry) and
+    `footprints` (list of shapely geometries), both EPSG:2263, are for
+    `_check_land_cover`.
+
+    The city publishes the land cover only as a 1.3 GB zip holding one raster
+    whose data file is 97.7 GB uncompressed, deflated as a single stream, so a
+    window can't be read directly or extracted (ENGINEERING.md, "Land cover"). This
+    reads the raster's header by range requests, streams the data file once
+    (about 0.5 GB transferred and 3 minutes for a window in Brooklyn), keeps
+    only the window's blocks in memory and stops after the last one. Nothing
+    large is written.
+
+    Guards, all before any request: the window array must be at most
+    `max_mb_array` MB, and the disk holding `path` must have `min_free_gb` GB
+    free. No inflate call returns more than `inflate_cap_mb` MB. Each read
+    waits at most `timeout` seconds; a dropped stream is retried once from the
+    start. The written file must be at most 20 MB.
+
+    A saved file is reused, with no network, if its sidecar names the same
+    window and the same published zip (`LAND_COVER_BLOB_ID`,
+    `LAND_COVER_ZIP_BYTES`); the checks run again on it.
+
+    Returns `(path, sidecar)`. Raises `ValueError` if a guard refuses, and
+    `RuntimeError` if the published file has changed or a check fails.
+    """
+    import rasterio
+    from rasterio.transform import from_origin
+
+    # Check the window and the guards before sending anything.
+    row0, col0, shape, corner = _land_cover_window(bounds)
+    array_mb = shape[0] * shape[1] / 1e6
+    if array_mb > max_mb_array:
+        raise ValueError(f"Refused: the window would be {array_mb:.0f} MB in memory.")
+    path = Path(path)
+    sidecar_path = path.with_suffix(".json")
+    transform = from_origin(*corner, LAND_COVER_CELL_FT, LAND_COVER_CELL_FT)
+    window = {"row0": row0, "col0": col0, "shape": list(shape), "corner": list(corner)}
+
+    # Reuse a saved clip of the same window from the same published zip.
+    if path.exists() and sidecar_path.exists():
+        sidecar = json.loads(sidecar_path.read_text())
+        same = (
+            sidecar.get("window") == window
+            and sidecar.get("blob_id") == LAND_COVER_BLOB_ID
+            and sidecar.get("zip_bytes") == LAND_COVER_ZIP_BYTES
+        )
+        if same:
+            with rasterio.open(path) as src:
+                array = src.read(1)
+                same_grid = src.transform == transform and src.shape == shape
+            # Fail loudly: the clip must be the window its sidecar describes.
+            if not same_grid:
+                raise RuntimeError(f"{path} doesn't match its sidecar; delete both.")
+            _check_land_cover(array, transform, open_area, footprints)
+            return path, sidecar
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    free_gb = shutil.disk_usage(path.parent).free / 1e9
+    if free_gb < min_free_gb:
+        raise ValueError(f"Refused: only {free_gb:.1f} GB free.")
+
+    # Header, then one pass through the data file.
+    data_start = _open_land_cover_zip(timeout)
+    array, largest = _read_land_cover_window(
+        data_start, row0, col0, shape, timeout, inflate_cap_mb << 20
+    )
+    share = _check_land_cover(array, transform, open_area, footprints)
+
+    # Save under temporary names, then rename: the sidecar last.
+    sidecar = {
+        "source": LAND_COVER_ZIP_URL,
+        "blob_id": LAND_COVER_BLOB_ID,
+        "zip_bytes": LAND_COVER_ZIP_BYTES,
+        "window": window,
+        "bounds_requested": list(bounds),
+        "cell_ft": LAND_COVER_CELL_FT,
+        "classes": LAND_COVER_CLASSES,
+        "aligned_share": round(share, 4),
+        "largest_inflate_mb": round(largest / 2**20, 1),
+        "fetched_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    profile = {
+        "driver": "GTiff",
+        "height": shape[0],
+        "width": shape[1],
+        "count": 1,
+        "dtype": "uint8",
+        "crs": "EPSG:2263",
+        "transform": transform,
+        "nodata": 0,
+        "compress": "deflate",
+        "tiled": True,
+    }
+    part = path.with_name(path.name + ".part")
+    sidecar_part = sidecar_path.with_name(sidecar_path.name + ".part")
+    try:
+        with rasterio.open(part, "w", **profile) as dst:
+            dst.write(array, 1)
+        # Fail loudly: the clip must stay small enough to commit.
+        written_mb = part.stat().st_size / 1e6
+        if written_mb > 20:
+            raise RuntimeError(f"The clip is {written_mb:.1f} MB, over 20 MB.")
+        sidecar["written_mb"] = round(written_mb, 2)
+        sidecar_part.write_text(json.dumps(sidecar, indent=1))
+        # The sidecar goes last: it marks the clip as complete.
+        part.replace(path)
+        sidecar_part.replace(sidecar_path)
+    finally:
+        part.unlink(missing_ok=True)
+        sidecar_part.unlink(missing_ok=True)
+    # Read back, so a fetch and a reuse return the same types.
+    return path, json.loads(sidecar_path.read_text())
 
 
 # ===========================================================================
@@ -1928,7 +2363,7 @@ def nearest_gauge(sensors, gauges, id_col="sensor_id"):
     tuples such as `RAIN_GAUGES` or `TIDE_GAUGES`.
 
     Straight-line distance ignores what lies between: for rain, storm
-    structure; for tides, channels and inlets (METHODS.md, "Rain gauge for a
+    structure; for tides, channels and inlets (ENGINEERING.md, "Rain gauge for a
     sensor" and "Tide gauge for a sensor").
 
     Returns `id_col`, `gauge`, `gauge_name` and `gauge_km`.
@@ -1962,7 +2397,7 @@ def rain_events(
     at least `min_dry_hours` without rain, the minimum interevent time used to
     separate rainstorms (Driscoll et al. 1989). Events totalling less than
     `min_depth_in` are dropped: 0.1 in is the "measurable storm event" of the
-    federal stormwater sampling rule (40 CFR 122.21(g)(7)(ii)) (METHODS.md,
+    federal stormwater sampling rule (40 CFR 122.21(g)(7)(ii)) (ENGINEERING.md,
     "Rain event").
 
     Missing intervals are treated as dry when splitting, so a gap in the record
@@ -1974,7 +2409,7 @@ def rain_events(
     window lengths for peak intensity, each a multiple of the step. Peak
     intensities are maxima over windows aligned to the record's intervals
     (fixed intervals), which underestimate the true sliding maximum
-    (METHODS.md, "Peak intensity").
+    (ENGINEERING.md, "Peak intensity").
 
     Returns one row per event: `station`, `event_id`, `start_utc`, `end_utc`,
     `duration_h`, `depth_in`, `centroid_utc`, `intervals_missing`, and
@@ -2071,7 +2506,7 @@ def high_waters(df, min_spacing_hours=6.2, max_gap_minutes=30):
     (24.84 h), which removes the tide but keeps surge. High waters less than
     `min_spacing_hours` apart are merged, keeping the higher: 6.2 h is half
     the M2 tidal period (12.42 h), the closest two high tides can be
-    (METHODS.md, "High water"). This is the observed maximum, not a
+    (ENGINEERING.md, "High water"). This is the observed maximum, not a
     curve-fitted high water like NOAA's own high/low product, so it includes
     short-period noise such as waves (a few hundredths of a foot at these
     gauges).
@@ -2198,7 +2633,7 @@ def match_rain_events(floods, events, lead_hours, lag_hours):
 
     A flood matches a rain event at the same `gauge` if it starts between
     `lead_hours` before the event's start and `lag_hours` after its end
-    (METHODS.md, "Rain–flood match"). Events at one gauge are at least 6 h
+    (ENGINEERING.md, "Rain–flood match"). Events at one gauge are at least 6 h
     apart, so with the project's windows a flood matches at most one.
 
     `floods` has `gauge` and `flood_start_time` (plus `EVENT_KEY`);
@@ -2231,7 +2666,7 @@ def check_one_minute_events(events, five_min, hourly, max_diff=0.25, min_share=0
     event in it is used only if (a) its total is within `max_diff` (a
     fraction) of the hourly METAR reports over the hours it spans, (b) at
     least `min_share` of its minutes were reported, and (c) none of those
-    hourly reports is missing (METHODS.md, "Usable one-minute event").
+    hourly reports is missing (ENGINEERING.md, "Usable one-minute event").
 
     A METAR hour labelled HH:00 covers (HH-2):51 to (HH-1):51. A 5-minute
     interval ending at t covers (t - 5 min, t], so the intervals inside that
@@ -2292,7 +2727,7 @@ def flag_high_waters(high_waters_df, events, name, window_hours):
 
     A high water (`sensor_id`, `hw_time`) is flagged if an event in `events`
     at the same sensor overlaps the window from `window_hours` before to
-    `window_hours` after it (METHODS.md, "Flooded high water"). `events` has
+    `window_hours` after it (ENGINEERING.md, "Flooded high water"). `events` has
     `sensor_id`, `flood_start_time` and `flood_end_time`.
 
     Returns `high_waters_df` with a boolean column `name` (replaced if it
@@ -2322,7 +2757,7 @@ def sensor_storm_pairs(sensors, rain_events, events, floods, lead_hours, lag_hou
     """Return one row per sensor and rain event at its gauge while it was installed.
 
     A sensor counts as watching a rain event if it was installed on or before
-    the event's first ET date and not removed before its last (METHODS.md,
+    the event's first ET date and not removed before its last (ENGINEERING.md,
     "Watching a rain event"). There is no uptime record, so a sensor that was
     offline still counts (METHODS.md caveat 6).
 
@@ -2332,7 +2767,7 @@ def sensor_storm_pairs(sensors, rain_events, events, floods, lead_hours, lag_hou
     FloodNet events at these sensors (all events, and those counted as
     floods; Polars DataFrames), each with `gauge` and UTC
     `flood_start_time`/`flood_end_time`. `lead_hours` and `lag_hours` (float,
-    hours) set the match window (METHODS.md, "Rain–flood match").
+    hours) set the match window (ENGINEERING.md, "Rain–flood match").
 
     Returns the pairs with `flood` and `any_event` (the sensor had a matching
     flood, or any matching event), `storm_date` (the rain event's first ET
@@ -2384,7 +2819,7 @@ def tide_peak_offsets(floods, sensors, high_waters_df, max_hours):
     Each flood's peak (`peak_time`, UTC) is paired with the nearest high water
     at the sensor's tide gauge, if one is within `max_hours` (float). The
     offset is peak minus high water, in hours; a consistent offset means the
-    gauge tracks the site (METHODS.md, "Gauge tracks site").
+    gauge tracks the site (ENGINEERING.md, "Gauge tracks site").
 
     `floods` has `sensor_id` and `peak_time`; `sensors` has `sensor_id`,
     `sensor_name`, `tide_gauge` and `tide_gauge_km`; `high_waters_df` is
@@ -2429,13 +2864,13 @@ def site_high_waters(sensors, high_waters_df, floods, events, rain_hourly,
     """Return each tidal sensor's high waters, marked flooded, wet or dry.
 
     One row per sensor and high water at its tide gauge from its install date
-    through its removal date (ET calendar dates, as in METHODS.md, "Watching a
+    through its removal date (ET calendar dates, as in ENGINEERING.md, "Watching a
     rain event"). `flood` and `any_water` say whether a flood in `floods` or
     any event in `events` at the sensor overlapped the window `match_hours`
-    either side (METHODS.md, "Flooded high water"). `dry` is True only if the
+    either side (ENGINEERING.md, "Flooded high water"). `dry` is True only if the
     sensor's rain gauge reported every hour from `dry_before_hours` before to
     `match_hours` after the high water and recorded less than `wet_in` inches
-    (METHODS.md, "Dry high water").
+    (ENGINEERING.md, "Dry high water").
 
     `sensors` has `sensor_id`, `sensor_name`, `tide_gauge`, `rain_gauge`,
     `date_installed` and `date_removed`; `high_waters_df` is `high_waters`
@@ -2488,7 +2923,7 @@ def minor_flood_thresholds(high_waters_df, low_waters_df, noaa_datums):
     """Return NOAA's minor high-tide-flooding threshold at each tide gauge.
 
     The threshold is 0.04 x great diurnal range + 0.50 m above mean higher
-    high water (MHHW) (Sweet et al. 2018; METHODS.md, "NOAA minor flood
+    high water (MHHW) (Sweet et al. 2018; ENGINEERING.md, "NOAA minor flood
     threshold"). Where `noaa_datums` has the gauge (NOAA's published 1983-2001
     datums: `station`, `mhhw_noaa`, `gt_noaa`, feet NAVD88) it gives NOAA's own
     value, `noaa_published`. Every gauge also gets `formula_2020_26`, the same
@@ -2539,7 +2974,7 @@ def flood_level(levels, flooded, times, n_boot=1000, seed=42):
 
     Fits a logistic regression of `flooded` (bool array) on `levels` (gauge
     high-water levels, ft) and returns the level where the fitted chance is
-    50 % (-intercept / slope; METHODS.md, "Site flood level").
+    50 % (-intercept / slope; ENGINEERING.md, "Street flood level").
 
     The interval comes from a block bootstrap: high waters are grouped into
     lunar months (from `times`, an array of UTC datetimes) and whole months
@@ -2628,7 +3063,7 @@ def toy_street(rain_in_hr, area_acres=TOY_STREET["area_acres"],
                step_s=60, sewer_ft3=None, outfall_cfs=None, sewer_start_share=0.0):
     """Run the invented street's water balance, one time step at a time.
 
-    A synthetic teaching model (METHODS.md, "Toy street"), not a model of any
+    A synthetic teaching model (ENGINEERING.md, "Toy street"), not a model of any
     real street. Runoff (`runoff_share` x rain x `area_acres`) arrives the
     moment rain falls; an inlet takes it up to `inlet_cfs` (ft³/s); what it
     can't take is stored in a flat-bottomed low spot of `pond_ft2` (ft²).
@@ -2638,8 +3073,10 @@ def toy_street(rain_in_hr, area_acres=TOY_STREET["area_acres"],
     With `sewer_ft3` (float, ft³) and `outfall_cfs` (float, ft³/s) given, the
     inlet drains into a sewer that holds `sewer_ft3` and empties at up to
     `outfall_cfs`; it starts `sewer_start_share` full (float, 0 to 1). The
-    inlet then takes no more than the sewer has room for. Without them the
-    sewer is left out, as in notebook 11. Raises `ValueError` if only one of
+    inlet then takes no more than the sewer has room for. `outfall_cfs` can
+    also be an array with one rate per step, e.g. zeros while high water holds
+    the outfall shut (notebook 18). Without them the sewer is left out, as in
+    notebook 11. Raises `ValueError` if only one of
     the two is given, if `sewer_start_share` is outside 0 to 1, or if it is
     set without a sewer.
 
@@ -2659,15 +3096,17 @@ def toy_street(rain_in_hr, area_acres=TOY_STREET["area_acres"],
     q_out, volume, sewer = np.zeros_like(q_in), np.zeros_like(q_in), np.zeros_like(q_in)
     stored = 0.0
     in_sewer = sewer_start_share * sewer_ft3 if sewer_ft3 is not None else 0.0
+    if sewer_ft3 is not None:
+        outfall = np.broadcast_to(np.asarray(outfall_cfs, dtype=float), rain.shape)
     for k, inflow in enumerate(q_in):
         # The inlet takes up to its capacity, but no more than the water that is there.
         q_out[k] = min(inlet_cfs, stored / step_s + inflow)
         if sewer_ft3 is not None:
             # Nor more than the sewer has room for, counting what it empties
             # this step.
-            room_cfs = (sewer_ft3 - in_sewer) / step_s + outfall_cfs
+            room_cfs = (sewer_ft3 - in_sewer) / step_s + outfall[k]
             q_out[k] = min(q_out[k], room_cfs)
-            emptied = min(outfall_cfs, in_sewer / step_s + q_out[k])
+            emptied = min(outfall[k], in_sewer / step_s + q_out[k])
             in_sewer = in_sewer + (q_out[k] - emptied) * step_s
             in_sewer = min(max(in_sewer, 0.0), sewer_ft3)  # no rounding past the ends
         # The street's store can't round below empty.
@@ -2680,7 +3119,7 @@ def toy_street(rain_in_hr, area_acres=TOY_STREET["area_acres"],
 def triangle_storm(total_in, duration_min, length_min=180):
     """Return a one-minute rain series (in/hr) for a storm that rises and falls evenly.
 
-    A synthetic storm for the toy street (METHODS.md, "Toy street"):
+    A synthetic storm for the toy street (ENGINEERING.md, "Toy street"):
     `total_in` (float) inches over `duration_min` (int) minutes, peaking
     halfway, in a series `length_min` (int) minutes long. Raises `ValueError`
     if the storm doesn't fit in the series.
@@ -2712,7 +3151,7 @@ def fill_depressions(
     leaves across the map's edge and, if given, at the cells where `outlets` (a
     boolean array) is True. Those enter at `outlet_level` (a float or an array;
     default their own height) and are never filled, so a dip given as an outlet
-    at its full level drains everything that reaches it (METHODS.md, "Pour point
+    at its full level drains everything that reaches it (ENGINEERING.md, "Pour point
     (dip)"). Priority flood (Barnes et al. 2014): grow inward from the outlets,
     always from the lowest square reached so far.
 
@@ -2720,7 +3159,7 @@ def fill_depressions(
     representable number above the square it was reached from, so filled flats
     still slope gently toward their outlet and every square drains
     (Priority-Flood+ε). With `block_wall_diagonals`, water can't step diagonally
-    between two walls that meet at a corner (METHODS.md, "Terrain
+    between two walls that meet at a corner (ENGINEERING.md, "Terrain
     conditioning"). Both default to off, which is notebook 15's fill.
 
     Returns the filled heights, or `(filled, reached)` with `return_reached`;

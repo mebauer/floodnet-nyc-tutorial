@@ -2,7 +2,8 @@
 
 Datasets on [NYC Open Data](https://opendata.cityofnewyork.us/) and elsewhere
 for studying flooding alongside FloodNet. How the notebooks use data is
-described in [METHODS.md](METHODS.md).
+described in [METHODS.md](METHODS.md) for FloodNet and
+[ENGINEERING.md](ENGINEERING.md) for everything else.
 
 ## FloodNet
 
@@ -25,20 +26,22 @@ described in [METHODS.md](METHODS.md).
 | 1 foot Digital Elevation Model (DEM) | https://data.cityofnewyork.us/City-Government/1-foot-Digital-Elevation-Model-DEM-/dpc8-z3jc/about_data | Bare-earth ground surface from 2010 LiDAR. Shows where water runs and pools around a sensor |
 | 1 foot Digital Elevation Model (DEM) Integer Raster | https://data.cityofnewyork.us/City-Government/1-foot-Digital-Elevation-Model-DEM-Integer-Raster/7kuu-zah7/about_data | The 2010 DEM rounded to whole feet. Too coarse for street-scale depths |
 | NYC Planimetric Database: Elevation Points | https://data.cityofnewyork.us/Transportation/NYC-Planimetric-Database-Elevation-Points/9uxf-ng6q/about_data | Spot elevations from the city's planimetric map ([capture rules](https://github.com/CityOfNewYork/nyc-planimetrics/blob/master/Capture_Rules.md)). A point check on the raster surfaces |
-| Land Cover Raster Data (2017), 6 in resolution | https://data.cityofnewyork.us/Environment/Land-Cover-Raster-Data-2017-6in-Resolution/he6d-2qns/about_data | Eight surface classes, including roads, buildings and other impervious. Shows how much ground around a sensor sheds rain |
+| Land Cover Raster Data (2017), 6 in resolution | https://data.cityofnewyork.us/Environment/Land-Cover-Raster-Data-2017-6in-Resolution/he6d-2qns/about_data | Eight surface classes, including roads, buildings and other impervious. Shows how much ground around a sensor sheds rain. Published only as one 1.3 GB zip (97.7 GB unpacked), so notebook 17 streams it once and keeps a small clip (`floodnet.fetch_land_cover_area`) |
 | DEP's Citywide Parcel-Based Impervious Area GIS Study | https://data.cityofnewyork.us/City-Government/DEP-s-Citywide-Parcel-Based-Impervious-Area-GIS-St/uex9-rfq8/about_data | DEP's survey of every tax parcel's surfaces and percent impervious (about 4.6 GB). Streets aren't parcels, so the roadway is likely not covered |
 | Building Footprints (BUILDING) | https://data.cityofnewyork.us/d/5zhs-2jue | Building outlines with ground elevation and roof height. Raised into a bare-earth DEM, they make water flow around blocks |
 | [Centerline](https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_StreetCenterline.md) (CSCL) | https://data.cityofnewyork.us/d/inkn-q76z | The street network, one line per roadway, with width and grade level, updated weekly. Draped over a DEM, it shows which streets drain toward a sensor |
+| NYC Planimetric Database: Roadbed | https://data.cityofnewyork.us/d/i36f-5ih7 | The paved roadway, inside the edge of pavement, from 2022–23 imagery. With the sidewalks it marks the right-of-way, where runoff always reaches the street; notebook 17 uses it to find pavement hidden under street trees |
+| NYC Planimetric Database: Sidewalk | https://data.cityofnewyork.us/d/52n9-sdep | Paved sidewalks in the right-of-way, from 2022–23 imagery; tree pits were not cut out when they were drawn ([capture rules](https://github.com/CityOfNewYork/nyc-planimetrics/blob/master/Capture_Rules.md)). Used by notebook 17 with the roadbed |
 | NYC Planimetric Database: Curbs | https://data.cityofnewyork.us/d/5xvt-8cbk | Curb lines between roadway and sidewalk, without heights. Shows whether a sensor is over the road or the sidewalk, and where curbs steer water |
 | NYC Planimetric Database: Hydrography | https://data.cityofnewyork.us/d/pjs3-c3z5 | Outlines of open water: rivers, canals, basins and ponds. Marks where surface water leaves a terrain map; notebook 16 uses the Gowanus Canal as an outlet |
 | NYCDEP Citywide Catch Basins | https://data.cityofnewyork.us/d/2w2g-fk3i | Locations of more than 150,000 catch basins, without size or capacity. Shows how many drains serve a sensor's street |
 | DEP Green Infrastructure Map (All Layers) | https://data.cityofnewyork.us/d/h3ce-uahi | DEP's map of every green infrastructure layer in one place. Useful for browsing before downloading single layers |
-| DEP Green Infrastructure (Point Layer) | https://data.cityofnewyork.us/d/df32-vzax | Rain gardens, bioswales and porous pavement that catch runoff before it reaches the sewer. Includes type, size, status and sewer type |
+| DEP Green Infrastructure (Point Layer) | https://data.cityofnewyork.us/d/df32-vzax | Rain gardens, bioswales and porous pavement that catch runoff before it reaches the sewer. Includes type, size, status, sewer type and the outfall each one drains to; notebook 18 uses the last two |
 | DEP Green Infrastructure (Regulated Projects) | https://data.cityofnewyork.us/d/fm4z-qud6 | Stormwater controls that private developments are required to build. Same fields as the Point Layer |
 | DEP Green Infrastructure (Porous Pavement Right of Way Practices) | https://data.cityofnewyork.us/d/n7f2-dyvt | Permeable pavement in streets and sidewalks, where sensors sit. Same fields as the Point Layer |
 | DEP Green Infrastructure (Medians) | https://data.cityofnewyork.us/d/drep-uzs7 | Green infrastructure built in roadway medians. Same fields as the Point Layer |
 | Municipal Separate Storm Sewer System (MS4) Data | https://data.cityofnewyork.us/d/j57c-rqtq | Storm sewer outfalls and the areas that drain to them. Covers only separately sewered areas, not the combined sewers that serve most of the city |
-| Citywide Outfalls | https://data.cityofnewyork.us/d/8rjn-kpsh | Where sewers discharge, with type, size and receiving water. At tidal sites, high water can back up through outfalls into streets |
+| Citywide Outfalls | https://data.cityofnewyork.us/d/8rjn-kpsh | Where sewers discharge, with type, size and receiving water. At tidal sites, high water can back up through outfalls into streets; notebook 18 maps the one near its sensor |
 | Tidally Coordinated Shoreline | https://data.cityofnewyork.us/d/pawq-tjb4 | The low-tide shoreline from the 2017 LiDAR. The edge a tidal flood spreads in from |
 | NYC Planimetric Database: Hydrography Structures | https://data.cityofnewyork.us/d/6hbv-tek4 | About 1,000 seawalls, plus piers and jetties, each with an elevation in feet. A seawall's height decides when a tide tops it, but the datum and what the elevation measures aren't documented |
 

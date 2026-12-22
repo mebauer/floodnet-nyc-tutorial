@@ -83,7 +83,7 @@ Each task is the hardest version of a moonshot fragment that can be checked with
 | T4. Drainage tomography in a synthetic city | 2, 4, 5 | Answer key the agent can't read | EPA SWMM (scope review first) |
 | T5. Planted changes in real hydrographs | 5, 6 | List of planted changes the agent can't read | None |
 | T6. Rank sensors before they are installed | 2 | Records of sensors installed after a cutoff | Terrain data (scope review first) |
-| T7. Investigate every storm in a season, with planted faults | 10 | Planted faults and claims audited against METHODS.md | None |
+| T7. Investigate every storm in a season, with planted faults | 10 | Planted faults and claims audited against METHODS.md and ENGINEERING.md | None |
 
 **Keeping the checks blind.** A check is only blind if the agent truly can't see the outcome:
 
@@ -170,7 +170,7 @@ Each task is the hardest version of a moonshot fragment that can be checked with
 
 **Goal:** The agent investigates, end to end, every rain event with a flood during a held-out season. For each, it writes a report: what was observed, the competing explanations, what evidence would separate them, and what the data cannot say. The data copy contains planted faults: a sensor's clock shifted by hours, a spurious spike, a duplicated event, a flipped tidal flag, and a Mesonet unit error. Rain is supplied already cleaned as in notebook 10 (caveat 13), so the planted unit error is the only one.
 
-**Check:** The share of planted faults found and named. Check each report's claims against METHODS.md's caveats with the hydrology-reviewer agent, and have a human audit a random sample. The reviewer is also an agent, so its verdicts need human sampling too.
+**Check:** The share of planted faults found and named. Check each report's claims against the caveats in METHODS.md and ENGINEERING.md with the hydrology-reviewer agent, and have a human audit a random sample. The reviewer is also an agent, so its verdicts need human sampling too.
 
 **Done:** Finds a predeclared share of the faults, and none of the reports attributes a flood to sewer capacity or storm intensity beyond what the data support (caveat 4).
 

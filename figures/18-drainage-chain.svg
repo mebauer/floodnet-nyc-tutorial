@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 640" width="1060" height="640" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Conceptual cross-section: the chain water follows from the gutter to the outfall</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b83232"/></marker>
+  </defs>
+  <rect width="1060" height="640" fill="#ffffff"/>
+  <text x="20" y="28" font-size="16" font-weight="bold">From the gutter to the outfall: a chain is as fast as its slowest link</text>
+  <text x="20" y="47" fill="#555">Conceptual sketch, not to scale and not a real street</text>
+
+  <!-- ground -->
+  <polygon points="20,150 170,178 206,184 400,236 460,236 580,206 880,206 880,480 20,480" fill="#e9dfcf"/>
+  <polyline points="20,150 170,178 206,184 400,236 460,236 580,206 880,206 880,480" fill="none" stroke="#555" stroke-width="3"/>
+
+  <!-- canal -->
+  <rect x="882" y="372" width="160" height="108" fill="#4c8bd6" fill-opacity="0.45"/>
+  <line x1="882" y1="372" x2="1042" y2="372" stroke="#2b6cb0" stroke-width="2"/>
+  <line x1="882" y1="336" x2="1042" y2="336" stroke="#b83232" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="892" y="328" fill="#b83232">high tide or surge</text>
+  <text x="892" y="432" fill="#1d4e89">tidal canal</text>
+  <line x1="20" y1="480" x2="1042" y2="480" stroke="#bbb"/>
+
+  <!-- combined sewer -->
+  <polygon points="90,372 880,396 880,430 90,406" fill="#9aa5b1" stroke="#555"/>
+  <line x1="280" y1="395" x2="366" y2="398" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="520" y1="402" x2="610" y2="405" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="800" y1="411" x2="920" y2="414" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <text x="100" y="430" fill="#333">combined sewer: rain and wastewater in one pipe</text>
+
+  <!-- pipe to the treatment plant -->
+  <polygon points="700,424 720,425 720,466 700,466" fill="#9aa5b1" stroke="#555"/>
+  <line x1="710" y1="428" x2="710" y2="474" stroke="#2b6cb0" stroke-width="2" marker-end="url(#a)"/>
+  <text x="728" y="462" fill="#333">to the treatment plant</text>
+
+  <!-- on-grade basin -->
+  <rect x="172" y="184" width="32" height="112" fill="#dfe5eb" stroke="#555"/>
+  <rect x="172" y="262" width="32" height="34" fill="#8fb7e0"/>
+  <polygon points="188,296 188,296" fill="none"/>
+  <polygon points="204,246 214,246 236,376 224,376 206,262 204,262" fill="#9aa5b1" stroke="#555"/>
+  <line x1="170" y1="181" x2="206" y2="187" stroke="#111" stroke-width="5" stroke-dasharray="4,3"/>
+  <!-- gutter flow -->
+  <line x1="60" y1="150" x2="158" y2="168" stroke="#2b6cb0" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="188" y1="192" x2="188" y2="250" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="216" y1="180" x2="296" y2="200" stroke="#2b6cb0" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- pond -->
+  <polygon points="318,214 400,236 460,236 548,214" fill="#4c8bd6" fill-opacity="0.55"/>
+  <line x1="318" y1="214" x2="548" y2="214" stroke="#2b6cb0" stroke-width="2"/>
+  <!-- sag basin -->
+  <rect x="412" y="238" width="36" height="104" fill="#dfe5eb" stroke="#555"/>
+  <rect x="412" y="306" width="36" height="36" fill="#8fb7e0"/>
+  <polygon points="448,288 458,288 482,384 470,384 451,306 448,306" fill="#9aa5b1" stroke="#555"/>
+  <line x1="410" y1="237" x2="450" y2="237" stroke="#111" stroke-width="5" stroke-dasharray="4,3"/>
+  <line x1="424" y1="222" x2="424" y2="296" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <!-- surcharge -->
+  <path d="M500,392 C492,340 476,300 462,262 " fill="none" stroke="#b83232" stroke-width="3" stroke-dasharray="7,4" marker-end="url(#r)"/>
+
+  <!-- sensor -->
+  <line x1="556" y1="212" x2="556" y2="92" stroke="#555" stroke-width="4"/>
+  <line x1="556" y1="97" x2="528" y2="97" stroke="#555" stroke-width="3"/>
+  <rect x="518" y="96" width="16" height="13" fill="#f2a900" stroke="#555"/>
+  <line x1="526" y1="111" x2="526" y2="211" stroke="#f2a900" stroke-width="2" stroke-dasharray="5,4"/>
+  <text x="568" y="104" fill="#333">FloodNet sensor: sees only the pond</text>
+
+  <!-- numbers -->
+  <g font-weight="bold" text-anchor="middle" fill="#ffffff">
+    <circle cx="100" cy="134" r="12" fill="#222"/><text x="100" y="139">1</text>
+    <circle cx="156" cy="214" r="12" fill="#222"/><text x="156" y="219">2</text>
+    <circle cx="270" cy="172" r="12" fill="#222"/><text x="270" y="177">3</text>
+    <circle cx="392" cy="196" r="12" fill="#222"/><text x="392" y="201">4</text>
+    <circle cx="640" cy="378" r="12" fill="#222"/><text x="640" y="383">5</text>
+    <circle cx="520" cy="330" r="12" fill="#b83232"/><text x="520" y="335">6</text>
+    <circle cx="860" cy="364" r="12" fill="#222"/><text x="860" y="369">7</text>
+  </g>
+
+  <!-- key -->
+  <g fill="#222">
+    <text x="20" y="510"><tspan font-weight="bold">1  Gutter flow:</tspan> runoff runs along the curb.</text>
+    <text x="20" y="534"><tspan font-weight="bold">2  Interception:</tspan> an inlet on a slope catches part of it.</text>
+    <text x="20" y="558"><tspan font-weight="bold">3  Bypass:</tspan> the rest runs on to the next inlet.</text>
+    <text x="20" y="582"><tspan font-weight="bold">4  Sag:</tspan> at the low point nothing runs on; water ponds over the inlet.</text>
+    <text x="540" y="510"><tspan font-weight="bold">5  Conveyance:</tspan> the sewer carries what the inlets caught.</text>
+    <text x="540" y="534" fill="#b83232"><tspan font-weight="bold">6  Surcharge:</tspan> if the sewer is full, water can't enter, or comes back up.</text>
+    <text x="540" y="558"><tspan font-weight="bold">7  Outfall:</tspan> in heavy rain a combined sewer overflows to the canal;</text>
+    <text x="562" y="576">high water there can hold it back.</text>
+  </g>
+  <text x="20" y="620" fill="#555">Where it can choke: a clogged grate (2, 4), a full pipe (5, 6), high water at the outfall (7).</text>
+</svg>

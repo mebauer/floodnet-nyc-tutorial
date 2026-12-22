@@ -1,0 +1,142 @@
+section,area,storm_start_utc,storm_date_et,item,low,baseline,high,unit,status,basis
+impervious,contributing,,,connected_impervious,101.0,,150.0,acres,supported,ENGINEERING.md: Connected impervious area
+impervious,contributing,,,draining_to_street,,58.1,70.7,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,contributing,,,draining_to_street_roofs_too,,,138.0,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,contributing,,,gross_area,,183.0,,acres,supported,ENGINEERING.md: Roofs of an area
+impervious,contributing,,,total_impervious,126.0,,150.0,acres,supported,ENGINEERING.md: Total impervious area
+impervious,inlet_bounded,,,connected_impervious,3.96,,6.12,acres,supported,ENGINEERING.md: Connected impervious area
+impervious,inlet_bounded,,,draining_to_street,,3.08,3.84,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,inlet_bounded,,,draining_to_street_roofs_too,,,5.41,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,inlet_bounded,,,gross_area,,7.34,,acres,supported,ENGINEERING.md: Roofs of an area
+impervious,inlet_bounded,,,total_impervious,5.45,,6.12,acres,supported,ENGINEERING.md: Total impervious area
+impervious,without_deep_hollows,,,connected_impervious,82.0,,106.0,acres,supported,ENGINEERING.md: Connected impervious area
+impervious,without_deep_hollows,,,draining_to_street,,39.7,52.4,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,without_deep_hollows,,,draining_to_street_roofs_too,,,111.0,acres,supported,ENGINEERING.md: Area draining to the street
+impervious,without_deep_hollows,,,gross_area,,111.0,,acres,supported,ENGINEERING.md: Roofs of an area
+impervious,without_deep_hollows,,,total_impervious,89.7,,106.0,acres,supported,ENGINEERING.md: Total impervious area
+land_cover,contributing,,,bare soil and water_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,buildings class on open ground_acres,,4.12,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,grass and shrub_acres,,5.09,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,other paved_acres,,35.8,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,railroads_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,roads_acres,,22.8,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,roofs (footprints)_acres,,63.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,contributing,,,tree canopy_acres,,51.8,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,bare soil and water_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,buildings class on open ground_acres,,0.401,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,grass and shrub_acres,,0.124,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,other paved_acres,,2.08,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,railroads_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,roads_acres,,1.8,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,roofs (footprints)_acres,,1.17,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,inlet_bounded,,,tree canopy_acres,,1.77,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,bare soil and water_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,buildings class on open ground_acres,,1.41,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,grass and shrub_acres,,1.05,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,other paved_acres,,15.1,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,railroads_acres,,0.0,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,roads_acres,,15.9,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,roofs (footprints)_acres,,57.3,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+land_cover,without_deep_hollows,,,tree canopy_acres,,20.3,,acres,supported,ENGINEERING.md: Land cover; Roofs of an area
+storm,contributing,2021-08-21T23:00Z,2021-08-21,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2021-08-21T23:00Z,2021-08-21,rain_at_gauge,,5.84,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2021-08-21T23:00Z,2021-08-21,runoff_made,,3400000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2021-08-21T23:00Z,2021-08-21,runoff_to_street,645000.0,1210000.0,1520000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2021-08-21T23:00Z,2021-08-21,runoff_to_street_roofs_too,,,2960000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2021-09-01T21:00Z,2021-09-01,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2021-09-01T21:00Z,2021-09-01,rain_at_gauge,,5.38,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2021-09-01T21:00Z,2021-09-01,runoff_made,,3280000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2021-09-01T21:00Z,2021-09-01,runoff_to_street,684000.0,1120000.0,1400000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2021-09-01T21:00Z,2021-09-01,runoff_to_street_roofs_too,,,2730000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2022-09-13T06:00Z,2022-09-13,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2022-09-13T06:00Z,2022-09-13,rain_at_gauge,,1.18,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2022-09-13T06:00Z,2022-09-13,runoff_made,,640000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2022-09-13T06:00Z,2022-09-13,runoff_to_street,122000.0,233000.0,297000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2022-09-13T06:00Z,2022-09-13,runoff_to_street_roofs_too,,,579000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-07-16T10:00Z,2023-07-16,ponded,2400.0,2400.0,8900.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,contributing,2023-07-16T10:00Z,2023-07-16,rain_at_gauge,,0.911,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2023-07-16T10:00Z,2023-07-16,runoff_made,,454000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-07-16T10:00Z,2023-07-16,runoff_to_street,91100.0,175000.0,225000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-07-16T10:00Z,2023-07-16,runoff_to_street_roofs_too,,,440000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-11T16:00Z,2023-09-11,ponded,927.0,927.0,4990.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,contributing,2023-09-11T16:00Z,2023-09-11,rain_at_gauge,,1.18,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2023-09-11T16:00Z,2023-09-11,runoff_made,,620000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-11T16:00Z,2023-09-11,runoff_to_street,122000.0,232000.0,297000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-11T16:00Z,2023-09-11,runoff_to_street_roofs_too,,,579000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-28T20:00Z,2023-09-28,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2023-09-28T20:00Z,2023-09-28,rain_at_gauge,,5.29,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2023-09-28T20:00Z,2023-09-28,runoff_made,,3080000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-28T20:00Z,2023-09-28,runoff_to_street,590000.0,1090000.0,1380000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2023-09-28T20:00Z,2023-09-28,runoff_to_street_roofs_too,,,2680000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-05-20T22:00Z,2026-05-20,ponded,7060.0,7060.0,23200.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,contributing,2026-05-20T22:00Z,2026-05-20,rain_at_gauge,,0.79,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2026-05-20T22:00Z,2026-05-20,runoff_made,,395000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-05-20T22:00Z,2026-05-20,runoff_to_street,77500.0,150000.0,193000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-05-20T22:00Z,2026-05-20,runoff_to_street_roofs_too,,,378000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-20T22:00Z,2026-08-20,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2026-08-20T22:00Z,2026-08-20,rain_at_gauge,,1.88,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2026-08-20T22:00Z,2026-08-20,runoff_made,,1060000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-20T22:00Z,2026-08-20,runoff_to_street,200000.0,379000.0,480000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-20T22:00Z,2026-08-20,runoff_to_street_roofs_too,,,936000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-23T07:00Z,2026-08-23,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,contributing,2026-08-23T07:00Z,2026-08-23,rain_at_gauge,,0.5,,in,supported,ENGINEERING.md: Storm hours
+storm,contributing,2026-08-23T07:00Z,2026-08-23,runoff_made,,231000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-23T07:00Z,2026-08-23,runoff_to_street,45000.0,89100.0,117000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,contributing,2026-08-23T07:00Z,2026-08-23,runoff_to_street_roofs_too,,,229000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-08-21T23:00Z,2021-08-21,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2021-08-21T23:00Z,2021-08-21,rain_at_gauge,,5.84,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2021-08-21T23:00Z,2021-08-21,runoff_made,,138000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-08-21T23:00Z,2021-08-21,runoff_to_street,49700.0,64300.0,80700.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-08-21T23:00Z,2021-08-21,runoff_to_street_roofs_too,,,114000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-09-01T21:00Z,2021-09-01,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2021-09-01T21:00Z,2021-09-01,rain_at_gauge,,5.38,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2021-09-01T21:00Z,2021-09-01,runoff_made,,133000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-09-01T21:00Z,2021-09-01,runoff_to_street,48600.0,59200.0,74200.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2021-09-01T21:00Z,2021-09-01,runoff_to_street_roofs_too,,,105000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2022-09-13T06:00Z,2022-09-13,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2022-09-13T06:00Z,2022-09-13,rain_at_gauge,,1.18,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2022-09-13T06:00Z,2022-09-13,runoff_made,,26100.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2022-09-13T06:00Z,2022-09-13,runoff_to_street,9380.0,12300.0,15800.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2022-09-13T06:00Z,2022-09-13,runoff_to_street_roofs_too,,,22200.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-07-16T10:00Z,2023-07-16,ponded,2400.0,2400.0,8900.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,inlet_bounded,2023-07-16T10:00Z,2023-07-16,rain_at_gauge,,0.911,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2023-07-16T10:00Z,2023-07-16,runoff_made,,18600.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-07-16T10:00Z,2023-07-16,runoff_to_street,7020.0,9290.0,12000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-07-16T10:00Z,2023-07-16,runoff_to_street_roofs_too,,,16900.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-11T16:00Z,2023-09-11,ponded,927.0,927.0,4990.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,inlet_bounded,2023-09-11T16:00Z,2023-09-11,rain_at_gauge,,1.18,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2023-09-11T16:00Z,2023-09-11,runoff_made,,25300.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-11T16:00Z,2023-09-11,runoff_to_street,9390.0,12300.0,15800.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-11T16:00Z,2023-09-11,runoff_to_street_roofs_too,,,22200.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-28T20:00Z,2023-09-28,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2023-09-28T20:00Z,2023-09-28,rain_at_gauge,,5.29,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2023-09-28T20:00Z,2023-09-28,runoff_made,,125000.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-28T20:00Z,2023-09-28,runoff_to_street,45200.0,58100.0,73000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2023-09-28T20:00Z,2023-09-28,runoff_to_street_roofs_too,,,103000.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-05-20T22:00Z,2026-05-20,ponded,7060.0,7060.0,23200.0,ft3,supported,ENGINEERING.md: Ponded volume (estimate)
+storm,inlet_bounded,2026-05-20T22:00Z,2026-05-20,rain_at_gauge,,0.79,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2026-05-20T22:00Z,2026-05-20,runoff_made,,16200.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-05-20T22:00Z,2026-05-20,runoff_to_street,5980.0,7950.0,10300.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-05-20T22:00Z,2026-05-20,runoff_to_street_roofs_too,,,14500.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-20T22:00Z,2026-08-20,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2026-08-20T22:00Z,2026-08-20,rain_at_gauge,,1.88,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2026-08-20T22:00Z,2026-08-20,runoff_made,,42900.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-20T22:00Z,2026-08-20,runoff_to_street,15400.0,20100.0,25500.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-20T22:00Z,2026-08-20,runoff_to_street_roofs_too,,,35900.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-23T07:00Z,2026-08-23,ponded,26400.0,,,ft3,supported,ENGINEERING.md: Ponded volume (estimate); at least the full dip
+storm,inlet_bounded,2026-08-23T07:00Z,2026-08-23,rain_at_gauge,,0.5,,in,supported,ENGINEERING.md: Storm hours
+storm,inlet_bounded,2026-08-23T07:00Z,2026-08-23,runoff_made,,9450.0,,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-23T07:00Z,2026-08-23,runoff_to_street,3470.0,4720.0,6250.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+storm,inlet_bounded,2026-08-23T07:00Z,2026-08-23,runoff_to_street_roofs_too,,,8810.0,ft3,tables,ENGINEERING.md: Event runoff; Area draining to the street
+swmm,contributing,,,%Imperv,68.9,81.9,81.9,%,supported,"Total impervious area, canopy over streets as pavement; low: map classes only"
+swmm,contributing,,,%Routed (impervious to pervious),0.0,,19.7,%,supported,Connected impervious area: private paving may shed onto soil
+swmm,contributing,,,%Zero-Imperv,,25.0,,%,unknown,SWMM's default; no basis here
+swmm,contributing,,,Area,167.0,183.0,187.0,acres,supported,Gross area: open ground (notebook 16) + roofs; range from notebook 16
+swmm,contributing,,,Infiltration rate (saturated),0.0,0.31,1.42,in/hr,unknown,Soil groups D to B (SWMM 5.2 Table A.3); soil not mapped
+swmm,contributing,,,Longest flow path,,7460.0,,ft,supported,Notebook 16; SWMM's width is set from it in notebook 19
+swmm,contributing,,,N-Imperv,0.011,,0.013,"",tables,SWMM 5.2 Table A.6: smooth asphalt to ordinary concrete
+swmm,contributing,,,N-Perv,0.15,,0.24,"",tables,SWMM 5.2 Table A.6: short to dense grass
+swmm,contributing,,,RouteTo,,,,"",unknown,PERVIOUS for the share in %Routed; where roofs connect is a routing choice
+swmm,contributing,,,S-Imperv,0.05,0.075,0.1,in,tables,SWMM 5.2 Table A.5
+swmm,contributing,,,S-Perv,0.1,0.15,0.2,in,tables,SWMM 5.2 Table A.5
+swmm,contributing,,,Slope,,1.9,,%,supported,Notebook 16: relief / longest flow path

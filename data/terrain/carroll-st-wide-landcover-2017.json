@@ -1,0 +1,38 @@
+{
+ "source": "https://data.cityofnewyork.us/api/views/he6d-2qns/files/64c49dc7-c17f-43db-a4e3-669a28f73234?download=true&filename=Land_Cover.zip",
+ "blob_id": "64c49dc7-c17f-43db-a4e3-669a28f73234",
+ "zip_bytes": 1334211225,
+ "window": {
+  "row0": 172576,
+  "col0": 151494,
+  "shape": [
+   7379,
+   9629
+  ],
+  "corner": [
+   988033.93,
+   187330.3
+  ]
+ },
+ "bounds_requested": [
+  988034.0,
+  183641.0,
+  992848.0,
+  187330.0
+ ],
+ "cell_ft": 0.5,
+ "classes": {
+  "1": "tree canopy",
+  "2": "grass/shrub",
+  "3": "bare soil",
+  "4": "water",
+  "5": "buildings",
+  "6": "roads",
+  "7": "other impervious",
+  "8": "railroads"
+ },
+ "aligned_share": 0.9384,
+ "largest_inflate_mb": 64.0,
+ "fetched_utc": "2026-12-21T13:34:26+00:00",
+ "written_mb": 1.64
+}
