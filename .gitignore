@@ -1,6 +1,7 @@
 .DS_Store
 .ipynb_checkpoints
 __pycache__
+.pytest_cache/
 CLAUDE.md
 STYLE.md
 .claude/

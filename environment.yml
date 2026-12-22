@@ -18,6 +18,7 @@ dependencies:
   - jupyter
   - fastexcel
   - ruff
+  - pytest
   - pip
   # The shared code in src/floodnet, installed so any folder can import it. -e
   # links to the source, so edits take effect without reinstalling.

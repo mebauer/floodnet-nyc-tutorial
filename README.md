@@ -74,6 +74,10 @@ The goal of this project is to show how FloodNet's street-level observations can
 
 **Re-running the notebooks.** With `floodnet_env` active, `make notebooks` re-runs notebooks 01–09 in order on the data already in `data/`. `make refresh` first downloads new data with notebook 00, then re-runs 01–09. The Engineering notebooks 10–18 teach methods and don't need the latest data, so they run only with `make engineering`; notebooks 10 and 14 then download the rain and tide records again if FloodNet's data have moved past them, which takes about 20 minutes. All three stop at the first notebook that fails.
 
+**Running the tests.** With `floodnet_env` active, `make test` checks the `floodnet` package in a few seconds, with no network. If your `floodnet_env` has no `pytest`, run `conda install -n floodnet_env -c conda-forge pytest` once. The tests in `tests/` use small examples whose answers can be worked out by hand; they also check that the saved data are consistent and that the notebooks call only functions that exist. They don't run the notebooks. GitHub runs them on every push to `main` and every pull request.
+
+To change the package, write the test first: add one that describes the result you want, run `make test` to see it fail, then write the code that makes it pass. For a bug, the first test is one that reproduces it.
+
 # 3. Data 
 - Street Flooding Events Measured by FloodNet Sensors. Retrieved from https://data.cityofnewyork.us/Environment/FloodNet-Street-Flooding-Events-Measured-by-FloodN/aq7i-eu5q/about_data
 

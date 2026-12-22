@@ -23,5 +23,8 @@ maps = ["geopandas", "pandas", "pyarrow"]  # plot_ranked_sensors
 stats = ["statsmodels"]  # flood_level
 terrain = ["rasterio"]  # fetch_dem_*, fetch_land_cover_area
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
