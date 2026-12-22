@@ -6,9 +6,9 @@
 #                     methods and don't need the latest data. They download
 #                     rain and tide records if FloodNet's data have moved on.
 
-NOTEBOOKS   := $(sort $(wildcard [0-9][0-9]-*.ipynb))
-ANALYSIS    := $(filter 0%,$(filter-out 00-%,$(NOTEBOOKS)))
-ENGINEERING := $(filter 1%,$(NOTEBOOKS))
+NOTEBOOKS   := $(sort $(wildcard notebooks/[0-9][0-9]-*.ipynb))
+ANALYSIS    := $(filter notebooks/0%,$(filter-out notebooks/00-%,$(NOTEBOOKS)))
+ENGINEERING := $(filter notebooks/1%,$(NOTEBOOKS))
 JUPYTER     ?= jupyter
 EXECUTE      = $(JUPYTER) nbconvert --to notebook --execute --inplace
 
@@ -32,8 +32,8 @@ refresh:
 	@test -z "$$(git status --porcelain -- data/)" || { \
 		echo "data/ has uncommitted changes. Commit or restore them before refreshing."; \
 		exit 1; }
-	@echo "== 00-download-data.ipynb"
-	@$(EXECUTE) 00-download-data.ipynb || { \
+	@echo "== notebooks/00-download-data.ipynb"
+	@$(EXECUTE) notebooks/00-download-data.ipynb || { \
 		echo "Download failed; data/ may be partly updated. Undo with:"; \
 		echo "  git restore data/ && git clean -fd data/"; \
 		exit 1; }

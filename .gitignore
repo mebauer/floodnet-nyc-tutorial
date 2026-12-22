@@ -8,3 +8,4 @@ artifacts/
 PROJECT_SCOPE.md
 REVIEW.md
 data/cache/
+*.egg-info/

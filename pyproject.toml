@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "floodnet-nyc-tutorial"
+version = "0.1.0"
+description = "Shared code for the FloodNet NYC tutorials: data access, analysis and plotting"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "polars<2",
+    "requests",
+]
+
+# Needed only by some functions, so `import floodnet` works without them.
+[project.optional-dependencies]
+maps = ["geopandas", "pandas", "pyarrow"]  # plot_ranked_sensors
+stats = ["statsmodels"]  # flood_level
+terrain = ["rasterio"]  # fetch_dem_*, fetch_land_cover_area
+
+[tool.setuptools.packages.find]
+where = ["src"]
