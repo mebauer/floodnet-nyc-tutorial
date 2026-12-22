@@ -20,7 +20,10 @@ into its own module:
                                     flag_high_waters, sensor_storm_pairs,
                                     tide_peak_offsets, site_high_waters,
                                     minor_flood_thresholds, flood_level,
-                                    wilson_interval)
+                                    wilson_interval, fill_depressions,
+                                    flow_directions, route_water,
+                                    contributing_area, flow_accumulation,
+                                    flows_through, flow_path_length, flow_path)
     Plotting    ->  plotting.py    (plot_*)
 
 Note that `plot_ranked_sensors` operates on geopandas `GeoDataFrame` objects
@@ -3143,7 +3146,6 @@ def fill_depressions(
     outlet_level=None,
     epsilon=False,
     block_wall_diagonals=False,
-    return_reached=False,
 ):
     """Return `heights` with every dip filled flat to its spill level.
 
@@ -3163,9 +3165,8 @@ def fill_depressions(
     between two walls that meet at a corner (ENGINEERING.md, "Terrain
     conditioning"). Both default to off, which is notebook 15's fill.
 
-    Returns the filled heights, or `(filled, reached)` with `return_reached`;
-    `reached` marks the squares water from an outlet can reach. Squares it can't
-    reach (walled in by buildings) keep their own heights.
+    Squares water from an outlet can't reach (walled in by buildings) keep their own
+    heights.
     """
     # Fail loudly: a missing height would break the queue's ordering silently.
     if np.isnan(heights[passable]).any():
@@ -3212,9 +3213,155 @@ def fill_depressions(
                     done[nr, nc] = True
                     filled[nr, nc] = max(heights[nr, nc], floor)
                     heapq.heappush(queue, (filled[nr, nc], nr, nc))
-    if return_reached:
-        return filled, done & passable
     return filled
+
+
+def _shifted(a, dr, dc, fill):
+    """Return `a` moved so that each cell holds its neighbour's value at (dr, dc)."""
+    out = np.full(a.shape, fill, dtype=a.dtype)
+    n_rows, n_cols = a.shape
+    src = (
+        slice(max(dr, 0), n_rows + min(dr, 0)),
+        slice(max(dc, 0), n_cols + min(dc, 0)),
+    )
+    dst = (
+        slice(max(-dr, 0), n_rows + min(-dr, 0)),
+        slice(max(-dc, 0), n_cols + min(-dc, 0)),
+    )
+    out[dst] = a[src]
+    return out
+
+
+def flow_directions(surface, passable, terminal, block_wall_diagonals=True):
+    """Return each cell's downhill neighbour, as a flat index into `surface`.
+
+    The D8 rule (ENGINEERING.md, "Flow direction"): each cell drains to the open
+    neighbour with the steepest descent, the drop divided by the distance. Cells
+    where `passable` (a boolean array) is False are walls and never receive water.
+    With `block_wall_diagonals`, no diagonal step passes between two walls meeting
+    at a corner. Cells where `terminal` (a boolean array) is True, such as outlets
+    and walls, and cells with no lower neighbour point to themselves.
+    """
+    n_cols = surface.shape[1]
+    index = np.arange(surface.size).reshape(surface.shape)
+    best_drop = np.zeros(surface.shape)
+    receiver = index.copy()
+    neighbours = [(dr, dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc]
+    for dr, dc in neighbours:
+        target_open = _shifted(passable, dr, dc, False)
+        if dr and dc and block_wall_diagonals:
+            target_open &= _shifted(passable, dr, 0, False) | _shifted(
+                passable, 0, dc, False
+            )
+        drop = (surface - _shifted(surface, dr, dc, np.inf)) / np.hypot(dr, dc)
+        steeper = target_open & (drop > best_drop)
+        best_drop = np.where(steeper, drop, best_drop)
+        receiver = np.where(steeper, index + dr * n_cols + dc, receiver)
+    return np.where(terminal, index, receiver).ravel()
+
+
+def route_water(
+    heights, passable, outlets, outlet_level, fill=True, block_wall_diagonals=True
+):
+    """Prepare the ground and trace where each cell's water goes.
+
+    `heights` (a 2-D float64 array) is the ground and `passable` (a boolean array of
+    the same shape) is False at walls. Water leaves at the map's edge and at
+    `outlets` (a boolean array), which enter at `outlet_level` (an array). With
+    `fill`, every other dip is filled so each cell drains; without it, dips keep
+    their own water (ENGINEERING.md, "Terrain conditioning").
+
+    Returns a dict: the prepared `surface`; each cell's `receiver`, its downhill
+    neighbour (see `flow_directions`); and `end`, the cell where its path stops.
+    """
+    if fill:
+        surface = fill_depressions(
+            heights,
+            passable,
+            outlets=outlets,
+            outlet_level=outlet_level,
+            epsilon=True,
+            block_wall_diagonals=block_wall_diagonals,
+        )
+    else:
+        surface = np.where(outlets, outlet_level, heights)
+    receiver = flow_directions(
+        surface, passable, outlets | ~passable, block_wall_diagonals
+    )
+
+    # Follow every path to its end, doubling the stride each time.
+    end = receiver.copy()
+    while not np.array_equal(end[end], end):
+        end = end[end]
+    return {"surface": surface, "receiver": receiver, "end": end}
+
+
+def _downhill_order(surface):
+    """Return flat cell indices from lowest to highest.
+
+    Every flow direction goes strictly downhill, so in this order a cell's downhill
+    neighbour always comes first.
+    """
+    return np.argsort(surface, axis=None, kind="stable").tolist()
+
+
+def contributing_area(routed, pour, passable):
+    """Return the open cells whose flow paths end in `pour`, itself included.
+
+    `routed` comes from `route_water`, where `pour` (a boolean array) was an outlet
+    (ENGINEERING.md, "Contributing area (terrain)").
+    """
+    return pour.ravel()[routed["end"]].reshape(pour.shape) & passable
+
+
+def flow_accumulation(routed, cell_area):
+    """Return the area draining through each cell, itself included.
+
+    `routed` comes from `route_water`; `cell_area` (a float) sets the unit.
+    """
+    surface, to = routed["surface"], routed["receiver"].tolist()
+    total = np.full(surface.size, float(cell_area)).tolist()
+    for i in reversed(_downhill_order(surface)):
+        if to[i] != i:
+            total[to[i]] += total[i]
+    return np.array(total).reshape(surface.shape)
+
+
+def flows_through(routed, cells):
+    """Return which cells' flow paths pass through `cells`, themselves included.
+
+    `routed` comes from `route_water`; `cells` is a boolean array.
+    """
+    hit, to = cells.ravel().tolist(), routed["receiver"].tolist()
+    for i in _downhill_order(routed["surface"]):
+        if not hit[i] and hit[to[i]]:
+            hit[i] = True
+    return np.array(hit).reshape(cells.shape)
+
+
+def flow_path_length(routed, cell_ft):
+    """Return the distance (ft) along the flow path from each cell to its end.
+
+    `routed` comes from `route_water`; `cell_ft` (a float) is the cell size.
+    """
+    surface, to = routed["surface"], routed["receiver"].tolist()
+    n_cols = surface.shape[1]
+    length = np.zeros(surface.size).tolist()
+    for i in _downhill_order(surface):
+        j = to[i]
+        if j != i:
+            diagonal = abs(j - i) not in (1, n_cols)
+            length[i] = length[j] + cell_ft * (np.sqrt(2) if diagonal else 1)
+    return np.array(length).reshape(surface.shape)
+
+
+def flow_path(routed, start):
+    """Return the rows and columns of the flow path from `start`, a (row, col)."""
+    shape = routed["surface"].shape
+    path = [np.ravel_multi_index(start, shape)]
+    while routed["receiver"][path[-1]] != path[-1]:
+        path.append(routed["receiver"][path[-1]])
+    return np.unravel_index(path, shape)
 
 
 # ===========================================================================
