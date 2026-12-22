@@ -128,7 +128,6 @@ def dataset_info(
     print(f"Description:         {metadata.get('description')}")
     print(f"Date Created:        {parse_timestamp(metadata.get('createdAt'))}")
     print(f"Data Last Updated:   {parse_timestamp(metadata.get('rowsUpdatedAt'))}")
-    print(f"Metadata Updated:    {parse_timestamp(metadata.get('metadataUpdatedAt'))}")
     print(f"Views:               {metadata.get('viewCount')}")
     print(f"Downloads:           {metadata.get('downloadCount')}")
 
@@ -207,7 +206,6 @@ def dataset_manifest(
         "name": views.get("name"),
 
         "data_updated": parse_ts(views.get("rowsUpdatedAt")),
-        "metadata_updated": parse_ts(views.get("metadataUpdatedAt")),
 
         "view_count": views.get("viewCount"),
         "download_count": views.get("downloadCount"),
