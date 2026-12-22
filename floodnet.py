@@ -43,6 +43,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import matplotlib.dates as mdates
+import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
@@ -3219,6 +3220,79 @@ def fill_depressions(
 # ===========================================================================
 # Plotting
 # ===========================================================================
+
+# --- Look of the Engineering lessons' figures
+
+# Text colors: headlines and labels, then details and axes.
+INK, MUTED = "#222222", "#666666"
+
+# A white edge that keeps text readable on a map: `path_effects=floodnet.HALO`.
+HALO = [patheffects.withStroke(linewidth=3, foreground="white")]
+
+
+def use_lesson_style():
+    """Set matplotlib's defaults to the look of the Engineering lessons.
+
+    Call it once, after the imports. It changes only the notebook that calls it:
+    a clean font, light horizontal gridlines behind the data, no box around the
+    plot, legends without frames, and sharper images.
+    """
+    plt.rcParams.update({
+        "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+        "font.size": 11,
+        "text.color": INK,
+        "axes.labelcolor": MUTED,
+        "axes.edgecolor": "#BBBBBB",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.spines.left": False,
+        "axes.grid": True,
+        "axes.grid.axis": "y",
+        "axes.axisbelow": True,
+        "grid.color": "#E6E6E6",
+        "grid.linewidth": 0.8,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "ytick.left": False,
+        "lines.solid_capstyle": "round",
+        "legend.frameon": False,
+        "figure.facecolor": "white",
+        "figure.dpi": 140,
+    })
+
+
+def headline(ax, title, detail, lift=0):
+    """Write a bold title and a quieter line of detail above a plot, on the left.
+
+    `title` (str) says what the figure is about; `detail` (str) says whether it is
+    observed, estimated or synthetic, and gives units. `lift` (float) raises both
+    by that many points, to clear titles on the panels below.
+
+    The text belongs to the figure, so `tight_layout` doesn't squeeze the panels
+    to make room for it. In a figure with several panels, pass the first one.
+    """
+    for text, up, style in [
+        (detail, 10, {"color": MUTED, "fontsize": 11}),
+        (title, 28, {"color": INK, "fontsize": 15, "fontweight": "bold"}),
+    ]:
+        ax.figure.add_artist(plt.Annotation(
+            text, (0, 1), (0, up + lift), xycoords=ax.transAxes,
+            textcoords="offset points", ha="left", va="bottom", **style,
+        ))
+
+
+def scale_bar(ax, length_ft):
+    """Draw a scale bar `length_ft` (int) feet long at a map's lower left.
+
+    The map must be in feet with north up, such as EPSG:2263. Call it after the
+    map's limits are set.
+    """
+    (left, right), (bottom, top) = ax.get_xlim(), ax.get_ylim()
+    x, y = left + 0.03 * (right - left), bottom + 0.03 * (top - bottom)
+    ax.plot([x, x + length_ft], [y, y], color=INK, lw=2.5, solid_capstyle="butt")
+    ax.annotate(f"{length_ft:,} ft, north up", (x, y), (0, 5),
+                textcoords="offset points", fontsize=9, color=MUTED)
+
 
 def _tz_label(tz) -> str:
     """Return the axis-label name for a column's time zone.

@@ -15,8 +15,7 @@ EXECUTE      = $(JUPYTER) nbconvert --to notebook --execute --inplace
 .PHONY: notebooks refresh engineering
 
 # All in order: 11-14 read the rain records notebook 10 writes, and 17 reads
-# 15's storage curve and 16's area (and streams the land cover, about 0.5 GB,
-# if its saved clip is missing).
+# 15's storage curve and 16's area.
 engineering:
 	@$(MAKE) --no-print-directory notebooks ANALYSIS="$(ENGINEERING)"
 
