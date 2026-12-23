@@ -57,24 +57,26 @@ New here? [Notebook 09](notebooks/09-single-sensor.ipynb) stands on its own. For
 
 <table>
   <tr>
-    <td colspan="3" valign="top">
+    <td colspan="2" valign="top">
       <a href="notebooks/03-flood-profiles.ipynb"><img src="figures/readme-beside-a-person.png" alt="Nine moments of Hurricane Ida's flood at Carroll St/4th Av, with the water drawn beside a person for scale"></a>
       <br><b>How deep did it get?</b>
       <br>Observed: Hurricane Ida's depth at the sensor on one Brooklyn corner, beside a person for scale. Water at the street's low point may have been deeper. <a href="notebooks/03-flood-profiles.ipynb">Notebook 03</a>
     </td>
   </tr>
   <tr>
-    <td width="33%" valign="top">
-      <a href="notebooks/08-tidal-flooding.ipynb"><img src="figures/readme-tide-clock.png" alt="Water depth by time of day for each day of September 2026 at Beach 84 St, with marks every 12.42 hours"></a>
-      <br><b>Does the water keep the tide's time?</b>
-      <br>Observed: a month of water at one street in Queens. Red marks are 12.42 hours apart, the tide's rhythm. <a href="notebooks/08-tidal-flooding.ipynb">Notebook 08</a>
-    </td>
-    <td width="33%" valign="top">
+    <td colspan="2" valign="top">
       <a href="notebooks/03-flood-profiles.ipynb"><img src="figures/readme-one-storm.png" alt="Ridges showing each flood's depth over time on October 30, 2025, beside a map of the sensors that recorded them, both colored by when the water peaked"></a>
       <br><b>How does one storm flood the city?</b>
       <br>Observed: October 30, 2025. Each ridge is one flood, and its color shows when the water peaked, there and on the map. <a href="notebooks/03-flood-profiles.ipynb">Notebook 03</a>
     </td>
-    <td width="33%" valign="top">
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="notebooks/08-tidal-flooding.ipynb"><img src="figures/readme-tide-clock.png" alt="Water depth by time of day for each day of September 2026 at Beach 84 St, with marks every 12.42 hours"></a>
+      <br><b>Does the water keep the tide's time?</b>
+      <br>Observed: a month of water at one street in Queens. Red marks are 12.42 hours apart, the tide's rhythm. <a href="notebooks/08-tidal-flooding.ipynb">Notebook 08</a>
+    </td>
+    <td width="50%" valign="top">
       <a href="notebooks/20-model-evaluation.ipynb"><img src="figures/readme-radar-rain.png" alt="Radar estimate of rain across New York City on August 23, 2026, heavier at the corner than at the rain gauge"></a>
       <br><b>Why can a rain gauge miss the heaviest rain?</b>
       <br>Estimated from radar: the heavy rain fell on that Brooklyn corner (star) and passed beside the gauge (triangle). <a href="notebooks/20-model-evaluation.ipynb">Notebook 20</a>
