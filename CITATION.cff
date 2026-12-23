@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use these tutorials, please cite them as below. If you use the FloodNet data, please also cite FloodNet (see README)."
+message: "Citing this repository is optional but much appreciated. If these tutorials are helpful to your work, please consider citing them:"
 title: "FloodNet NYC Tutorials"
 type: software
 authors:
