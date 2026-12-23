@@ -8,9 +8,9 @@
 
 [**Start here: one sensor, up close**](notebooks/09-single-sensor.ipynb) · [**Browse all the notebooks**](#notebooks) · [**Use the data**](#data)
 
-[![Ridges showing each flood's depth over time on October 30, 2025, beside a map of the sensors that recorded them, both colored by when the water peaked](figures/readme-one-storm.png)](notebooks/03-flood-profiles.ipynb)
+[![Map of the calculated contributing area and flow paths that could drain over the ground to the sensor at Carroll St/4th Av, beside charts of Hurricane Ida's rain and the water depth the sensor recorded](figures/readme-corner-and-catchment.png)](notebooks/16-where-water-comes-from.ipynb)
 
-*One storm on October 30, 2025. Each ridge is one flood, and its color shows when the water peaked, there and on the map. From [notebook 03](notebooks/03-flood-profiles.ipynb).*
+*One Brooklyn corner during Hurricane Ida's remnants. Left, calculated: the ground that could send surface water there, if no drain caught it first. Right: the rain, estimated by radar and measured at a gauge, and the water FloodNet's sensor recorded. The map is from [notebook 16](notebooks/16-where-water-comes-from.ipynb), and [this script](figures/readme_corner_and_catchment.py) draws the figure.*
 
 FloodNet NYC is a network of low-cost sensors that measure hyperlocal, street-level flooding across New York City in near real time. These tutorials walk through downloading, inspecting, and analyzing the two FloodNet datasets published on NYC Open Data, from a first look at the raw data through sensor rankings and detailed flood-event profiles. They are written for anyone interested in flooding in New York City, and no engineering background is assumed.
 
@@ -70,14 +70,14 @@ New here? [Notebook 09](notebooks/09-single-sensor.ipynb) stands on its own. For
       <br>Observed: a month of water at one street in Queens. Red marks are 12.42 hours apart, the tide's rhythm. <a href="notebooks/08-tidal-flooding.ipynb">Notebook 08</a>
     </td>
     <td width="33%" valign="top">
-      <a href="notebooks/16-where-water-comes-from.ipynb"><img src="figures/readme-where-water-comes-from.png" alt="Map of the calculated area and flow paths that could drain over the ground to the sensor at Carroll St/4th Av"></a>
-      <br><b>Where could the water come from?</b>
-      <br>Calculated, not an observed flood: the ground uphill of that Brooklyn corner, traced on the city's elevation model. <a href="notebooks/16-where-water-comes-from.ipynb">Notebook 16</a>
+      <a href="notebooks/03-flood-profiles.ipynb"><img src="figures/readme-one-storm.png" alt="Ridges showing each flood's depth over time on October 30, 2025, beside a map of the sensors that recorded them, both colored by when the water peaked"></a>
+      <br><b>How does one storm flood the city?</b>
+      <br>Observed: October 30, 2025. Each ridge is one flood, and its color shows when the water peaked, there and on the map. <a href="notebooks/03-flood-profiles.ipynb">Notebook 03</a>
     </td>
     <td width="33%" valign="top">
       <a href="notebooks/20-model-evaluation.ipynb"><img src="figures/readme-radar-rain.png" alt="Radar estimate of rain across New York City on August 23, 2026, heavier at the corner than at the rain gauge"></a>
       <br><b>Why can a rain gauge miss the heaviest rain?</b>
-      <br>Estimated from radar: the heavy rain fell on the corner (star) and passed beside the gauge (triangle). <a href="notebooks/20-model-evaluation.ipynb">Notebook 20</a>
+      <br>Estimated from radar: the heavy rain fell on that Brooklyn corner (star) and passed beside the gauge (triangle). <a href="notebooks/20-model-evaluation.ipynb">Notebook 20</a>
     </td>
   </tr>
 </table>
