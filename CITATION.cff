@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use these tutorials, please cite them as below. If you use the FloodNet data, please also cite FloodNet (see README)."
+title: "FloodNet NYC Tutorials"
+type: software
+authors:
+  - family-names: Bauer
+    given-names: Mark
+repository-code: "https://github.com/mebauer/floodnet-nyc-tutorial"
+license: MIT
+date-released: "2026-12-23"

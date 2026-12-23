@@ -189,7 +189,19 @@ Federal engineering manuals, modeling documentation and precipitation data for u
 
 - [mebauer/nyc-flood-data](https://github.com/mebauer/nyc-flood-data) — Reproducible inventory of NYC flood-related datasets.
 
-# 9. Say Hello!
+# 9. How to Cite
+
+If you use these tutorials, please cite this repository:
+
+> Bauer, M. (2026). *FloodNet NYC Tutorials* [Jupyter notebooks and Python package]. GitHub. https://github.com/mebauer/floodnet-nyc-tutorial
+
+The notebooks and data are updated regularly, so please add the date you accessed the repository or the commit you used. GitHub's "Cite this repository" button also gives APA and BibTeX versions.
+
+If you use the FloodNet data, please also cite FloodNet, which collects and publishes it. FloodNet asks that publications list the project as "FloodNet (New York University and The City University of New York)" and cite:
+
+> Mydlarz, C., et al. (2024). FloodNet: Low-cost ultrasonic sensors for real-time measurement of hyperlocal, street-level floods in New York City. *Water Resources Research*, 60, e2023WR036806. https://doi.org/10.1029/2023WR036806
+
+# 10. Say Hello!
 
 Feel free to reach out.
 
