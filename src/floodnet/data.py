@@ -612,12 +612,14 @@ RADAR_URL = "https://noaa-mrms-pds.s3.amazonaws.com/CONUS"
 RADAR_15MIN, RADAR_HOURLY = "RadarOnly_QPE_15M_00.00", "MultiSensor_QPE_01H_Pass2_00.00"
 
 
-def _read_radar_square(raw, latitude, longitude):
-    """Return the rain (in) in one square of an MRMS file, or `None` if missing.
+def _read_radar_box(raw, west, south, east, north):
+    """Return the rain (in) in the squares of an MRMS file that cover a box.
 
-    `raw` (bytes) is a gzipped GRIB2 file: numbered sections, one of which holds the
-    whole map as a PNG image. Only that packing is read; raises `ValueError` for any
-    other.
+    Returns a tuple: the rain as a NumPy array with north up, NaN where a value is
+    missing, and the latitudes and longitudes of the squares' centers. The box's
+    edges are in degrees. `raw` (bytes) is a gzipped GRIB2 file: numbered sections,
+    one of which holds the whole map as a PNG image. Only that packing is read;
+    raises `ValueError` for any other.
     """
     from rasterio.io import MemoryFile
     from rasterio.windows import Window
@@ -636,16 +638,30 @@ def _read_radar_square(raw, latitude, longitude):
     twos, tens = [-(p & 0x7FFF) if p & 0x8000 else p for p in powers]
 
     # The grid starts at its north-west square, in millionths of a degree.
-    north, west = (x / 1e6 for x in struct.unpack(">II", sections[3][46:54]))
-    row, col = round((north - latitude) / 0.01), round((longitude + 360 - west) / 0.01)
+    top, left = (x / 1e6 for x in struct.unpack(">II", sections[3][46:54]))
+    first_row, last_row = (round((top - y) / 0.01) for y in (north, south))
+    first_col, last_col = (round((x + 360 - left) / 0.01) for x in (west, east))
+    window = Window(
+        first_col, first_row, last_col - first_col + 1, last_row - first_row + 1
+    )
     with MemoryFile(sections[7][5:]) as memory, memory.open() as image:
-        stored = float(image.read(1, window=Window(col, row, 1, 1))[0, 0])
+        stored = image.read(1, window=window).astype(float)
     rain_mm = (reference + stored * 2.0**twos) / 10.0**tens
-    return None if rain_mm < 0 else rain_mm / 25.4
+    # Label squares from the file's own grid: the box's edges can fall anywhere in one.
+    latitudes = top - np.arange(first_row, last_row + 1) * 0.01
+    longitudes = left - 360 + np.arange(first_col, last_col + 1) * 0.01
+    return np.where(rain_mm < 0, np.nan, rain_mm / 25.4), latitudes, longitudes
 
 
-def _download_radar_square(product, end_utc, latitude, longitude):
-    """Return one square's rain (in) for the interval ending at `end_utc`.
+def _read_radar_square(raw, latitude, longitude):
+    """Return the rain (in) in one square of an MRMS file, or `None` if missing."""
+    box_in, _, _ = _read_radar_box(raw, longitude, latitude, longitude, latitude)
+    rain_in = box_in[0, 0]
+    return None if np.isnan(rain_in) else float(rain_in)
+
+
+def _download_radar(product, end_utc):
+    """Return the MRMS file (bytes) for the interval ending at `end_utc`.
 
     `None` where NOAA's archive has no such file.
     """
@@ -657,11 +673,20 @@ def _download_radar_square(product, end_utc, latitude, longitude):
         except requests.RequestException:
             response = None
         if response is not None and response.ok:
-            return _read_radar_square(response.content, latitude, longitude)
+            return response.content
         if response is not None and response.status_code == 404:
             return None
         time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"Radar download failed: {url}")
+
+
+def _download_radar_square(product, end_utc, latitude, longitude):
+    """Return one square's rain (in) for the interval ending at `end_utc`.
+
+    `None` where NOAA's archive has no such file.
+    """
+    raw = _download_radar(product, end_utc)
+    return None if raw is None else _read_radar_square(raw, latitude, longitude)
 
 
 def load_radar_rain(path, latitude, longitude, windows):
@@ -710,6 +735,53 @@ def load_radar_rain(path, latitude, longitude, windows):
         saved = pl.concat([saved, new]).sort("start_utc")
         saved.write_parquet(path)
     return saved.filter(pl.col("start_utc").is_in(list(wanted)))
+
+
+def load_radar_map(path, bounds, start_utc, end_utc):
+    """Return a storm's total rain over an area, downloading it if `path` is missing.
+
+    `bounds` is (west, south, east, north) in degrees, and `start_utc` and `end_utc`
+    are UTC datetimes on the hour. The total adds up NOAA's hourly radar rain,
+    corrected with gauges, in squares about 1 km wide (see `load_radar_rain`). An hour
+    takes about 1 MB of downloads; only the area is kept. `path` must hold one area
+    and one storm only: a file that exists is returned as it is.
+
+    Returns a row per square: `latitude` and `longitude` of its center, and `rain_in`,
+    null where any hour is missing a value. Raises `RuntimeError` if NOAA's archive
+    lacks a whole hour, because the total would come out too low.
+    """
+    path = Path(path)
+    if path.exists():
+        return pl.read_parquet(path)
+
+    west, south, east, north = bounds
+    hours = round((end_utc - start_utc) / timedelta(hours=1))
+    ends = [start_utc + timedelta(hours=k + 1) for k in range(hours)]
+
+    def read_hour(end):
+        raw = _download_radar(RADAR_HOURLY, end)
+        if raw is None:
+            raise RuntimeError(f"NOAA has no radar map for the hour ending {end}")
+        return _read_radar_box(raw, west, south, east, north)
+
+    with warnings.catch_warnings(), ThreadPoolExecutor(6) as pool:
+        # The PNG inside each file has no coordinates of its own; that's expected.
+        warnings.filterwarnings("ignore", message="Dataset has no geotransform")
+        hourly = list(pool.map(read_hour, ends))
+
+    # Every hour's file has the same grid.
+    _, latitudes, longitudes = hourly[0]
+    total_in = sum(rain_in for rain_in, _, _ in hourly)
+    latitude, longitude = np.meshgrid(latitudes, longitudes, indexing="ij")
+    rain_df = pl.DataFrame(
+        {
+            "latitude": latitude.ravel().round(3),
+            "longitude": longitude.ravel().round(3),
+            "rain_in": total_in.ravel(),
+        }
+    ).with_columns(pl.col("rain_in").fill_nan(None))
+    rain_df.write_parquet(path)
+    return rain_df
 
 
 def download_coops(station, start, end, product="water_level", datum="NAVD"):

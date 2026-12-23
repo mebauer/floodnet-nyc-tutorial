@@ -1,7 +1,7 @@
 """Downloads, tested on made-up answers: no test contacts a server."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -379,10 +379,13 @@ def test_unusable_map_features_are_not_saved(answer, tmp_path, text, message):
 # --- NOAA radar rain
 
 
-def radar_file(value, row=2, col=1, shape=(4, 5), template=41):
+def radar_file(
+    value, row=2, col=1, shape=(4, 5), template=41, first=(41_000_000, 286_000_000)
+):
     """Return a small MRMS file (gzipped GRIB2) with `value` mm in one square.
 
-    Its north-west square is centered on 41 N, 74 W, and squares are 0.01 degree.
+    Its north-west square is centered on `first`, in millionths of a degree north and
+    east (41 N, 74 W unless given), and squares are 0.01 degree.
     """
     import gzip
     import struct
@@ -401,7 +404,7 @@ def radar_file(value, row=2, col=1, shape=(4, 5), template=41):
     def section(number, body):
         return struct.pack(">IB", len(body) + 5, number) + body
 
-    corner = struct.pack(">II", 41_000_000, 286_000_000)
+    corner = struct.pack(">II", *first)
     return gzip.compress(
         bytes(16)
         + section(3, bytes(41) + corner + bytes(18))
@@ -454,6 +457,68 @@ def test_radar_rain_downloads_only_what_is_not_saved(monkeypatch, tmp_path):
     both = [*first, (start + timedelta(hours=1), start + timedelta(hours=2))]
     assert floodnet.load_radar_rain(path, 40.98, -73.99, both).height == 8
     assert min(end for _, end in asked) > start + timedelta(hours=1)
+
+
+def test_radar_map_adds_up_the_hours_and_is_saved(monkeypatch, tmp_path):
+    asked = []
+
+    def fake(url, timeout):
+        asked.append(url)
+        response = requests.Response()
+        response.status_code = 200
+        response._content = radar_file(25.4)
+        return response
+
+    monkeypatch.setattr(data.requests, "get", fake)
+    path = tmp_path / "map.parquet"
+    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    window = (start, start + timedelta(hours=2))
+
+    # Two columns by two rows of squares, the wet one in the south-west.
+    rain = floodnet.load_radar_map(path, (-73.99, 40.98, -73.98, 40.99), *window)
+
+    wet = rain.filter(pl.col("rain_in") > 0)
+    assert rain.height == 4
+    assert wet.rows() == [pytest.approx((40.98, -73.99, 2.0))]
+    # Each hour's file is named by the hour's end.
+    assert [url[-24:-9] for url in sorted(asked)] == [
+        "20240101-010000",
+        "20240101-020000",
+    ]
+
+    asked.clear()
+    floodnet.load_radar_map(path, (-73.99, 40.98, -73.98, 40.99), *window)
+    assert asked == []
+
+
+def test_radar_map_keeps_the_grids_own_centers(monkeypatch, tmp_path):
+    # NOAA's squares are centered on half-hundredths of a degree: 40.995 N, 73.995 W.
+    raw = radar_file(25.4, first=(40_995_000, 286_005_000))
+    monkeypatch.setattr(data, "_download_radar", lambda *job: raw)
+    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    window = (start, start + timedelta(hours=1))
+    box = (-73.993, 40.966, -73.976, 40.993)
+
+    rain = floodnet.load_radar_map(tmp_path / "map.parquet", box, *window)
+
+    # Row 2, column 1 of the file, wherever the box's edges fall.
+    wet = rain.filter(pl.col("rain_in") > 0)
+    assert wet.rows() == [pytest.approx((40.975, -73.985, 1.0))]
+    assert rain["latitude"].max() == pytest.approx(40.995)
+    assert rain["longitude"].min() == pytest.approx(-73.995)
+
+
+def test_radar_map_refuses_a_missing_hour(monkeypatch, tmp_path):
+    monkeypatch.setattr(data, "_download_radar", lambda *job: None)
+    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+
+    with pytest.raises(RuntimeError, match="no radar map"):
+        floodnet.load_radar_map(
+            tmp_path / "map.parquet",
+            (-74, 40.98, -73.99, 41),
+            start,
+            start + timedelta(hours=1),
+        )
 
 
 # --- the corner model's geometry, from the saved terrain files
