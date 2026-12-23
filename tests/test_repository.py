@@ -67,6 +67,39 @@ def test_notebook_uses_only_public_names(path):
     assert unknown == set()
 
 
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.stem)
+def test_notebook_is_listed_in_the_readme(path):
+    assert path.name in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.stem)
+def test_notebook_was_run_in_order(path):
+    """Catch outputs saved from a partial or out-of-order run."""
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    # Jupyter never numbers an empty code cell.
+    counts = [
+        cell["execution_count"]
+        for cell in cells
+        if cell["cell_type"] == "code" and "".join(cell["source"]).strip()
+    ]
+
+    assert counts == list(range(1, len(counts) + 1))
+
+
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.stem)
+def test_notebook_has_no_error_outputs(path):
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    errors = [
+        output["ename"]
+        for cell in cells
+        if cell["cell_type"] == "code"
+        for output in cell["outputs"]
+        if output["output_type"] == "error"
+    ]
+
+    assert errors == []
+
+
 # --- The saved data, which each refresh replaces
 
 

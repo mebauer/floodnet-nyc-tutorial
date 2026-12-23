@@ -42,7 +42,7 @@ This is a FloodNet-specific adaptation of Osmani's philosophy, not a literal rep
 
 ## How to use this file
 
-- Keep this file separate from `PROJECT_SCOPE.md`, the active backlog and implementation plans. Ideas here do not authorize scope expansion.
+- Keep this file separate from the project scope, the active backlog and implementation plans. Ideas here do not authorize scope expansion.
 - Do not confuse agent limitations with missing observations, mathematical non-identifiability, physical constraints or institutional dependencies.
 - When choosing to attempt an ambition, challenge the agent with the hardest scientifically verifiable version. Specify baselines, independent validation, success criteria and stopping conditions. Smaller experiments are useful fallbacks or diagnostic probes, not mandatory starting points.
 - Record failed and successful experiments, including the original prompt, execution context, model/tool version, data provenance, code revision and evidence. Revisit when a specific blocker changes.
