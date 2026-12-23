@@ -44,6 +44,7 @@ of the copy saved here. Flood times are in UTC.
 | `asos-5min.parquet` | Five-minute rain at LaGuardia and JFK | Computed from one-minute records, Iowa Environmental Mesonet |
 | `carroll-st-radar.parquet` | Radar rain at the Carroll St/4th Av sensor, every 15 minutes, for the storms in notebooks 19 and 20 only. `radar_in` is radar alone; `hourly_in` is the whole hour's total, corrected with gauges | Downloaded: NOAA [MRMS](https://registry.opendata.aws/noaa-mrms-pds/), one grid square kept |
 | `carroll-st-radar-map-2026-08-23.parquet` | Radar rain over the whole city for the storm of August 23, 2026, one total per 1 km square, corrected with gauges | Computed from NOAA [MRMS](https://registry.opendata.aws/noaa-mrms-pds/) hourly totals (notebook 20) |
+| `radar-hours-2026-07-18/` | Radar rain over the whole city for four hours of the storm of July 18, 2026: one file per hour, named by the hour it ends (UTC), one total per 1 km square, corrected with gauges. Used in notebook 10 | Computed from NOAA [MRMS](https://registry.opendata.aws/noaa-mrms-pds/) hourly totals |
 | `atlas14-central-park.csv` | Design rainfall depths at Central Park, by duration and return period | Downloaded: [NOAA Atlas 14](https://hdsc.nws.noaa.gov/pfds/) |
 | `atlas14-60min-by-gauge.csv` | The 60-minute design depths at each gauge | Downloaded: NOAA Atlas 14 |
 | `examples/` | Small sample downloads shown in the lesson | Downloaded: Iowa Environmental Mesonet |
