@@ -1,12 +1,17 @@
 """Calculations on flood, rain, tide and terrain data.
 
-Nothing here downloads or saves files. statsmodels is imported only inside
-`flood_level`, which needs it.
+Nothing here downloads files, and `run_swmm` writes only to a temporary folder.
+statsmodels is imported only inside `flood_level` and pyswmm only inside
+`run_swmm`, which need them.
 """
 
 import ast
 import heapq
-from datetime import timedelta
+import re
+import tempfile
+from datetime import timedelta, timezone
+from pathlib import Path
+from string import Template
 
 import numpy as np
 import polars as pl
@@ -1554,3 +1559,145 @@ def flow_path(routed, start):
     while routed["receiver"][path[-1]] != path[-1]:
         path.append(routed["receiver"][path[-1]])
     return np.unravel_index(path, shape)
+
+
+def grate_inflow(depth_in):
+    """Return the most one clean DEP grate takes (ft³/s) in a low spot.
+
+    `depth_in` (array-like) is the water's depth over the grate, in inches. Shallow
+    water falls over the grate's three open edges like a weir; deep water pushes
+    through its slots like an orifice; the smaller of the two limits
+    (ENGINEERING.md, "Sag inlet capacity").
+    """
+    edge_ft = (47.75 + 2 * 25.75) / 12
+    slots_ft2 = 64 * ((4.5 - 0.75) * 1.5 + np.pi * 0.75**2 / 2) / 144
+    depth_ft = np.clip(depth_in, 0, None) / 12
+    weir = 0.37 * np.sqrt(64.4) * edge_ft * depth_ft**1.5
+    orifice = 0.67 * slots_ft2 * np.sqrt(64.4 * depth_ft)
+    return np.minimum(weir, orifice)
+
+
+def radar_rain_rates(radar_df):
+    """Return 15-minute rain rates from `load_radar_rain`'s two products.
+
+    Each hour's total is NOAA's corrected one (`hourly_in`), split between its quarter
+    hours as the radar alone saw them (`radar_in`) (ENGINEERING.md, "Radar rain").
+    Where the radar saw nothing or missed a quarter hour, the total is spread evenly;
+    where the corrected total is missing, the radar stands alone.
+
+    Returns `start_utc` and `rain_in_hr`, which is null where both are missing.
+    """
+    hour = pl.col("start_utc").dt.truncate("1h")
+    seen = pl.col("radar_in").sum().over(hour)
+    whole = (pl.col("radar_in").count().over(hour) == 4) & (seen > 0)
+    share = pl.when(whole).then(pl.col("radar_in") / seen).otherwise(0.25)
+    rain_in = pl.coalesce(pl.col("hourly_in") * share, pl.col("radar_in"))
+    return radar_df.sort("start_utc").select("start_utc", rain_in_hr=rain_in * 4)
+
+
+def fill_swmm(template, rain_df, start_utc, end_utc, tide_df=None, **settings):
+    """Fill in a SWMM input file's blanks and return its text.
+
+    `template` (str) is a SWMM input file with a `$name` wherever a value goes.
+    Each entry of `settings` fills the blank of the same name; a list of number
+    pairs, such as a storage curve, is written out one pair a line. The run's dates
+    fill `$start_date`, `$start_time`, `$end_date` and `$end_time`, and `rain_df`
+    fills `$rain`. It needs `start_utc`, when each rain interval begins, and
+    `rain_in_hr`, and it becomes a time series called RAIN. `tide_df`, if given,
+    fills `$tide` with a series called TIDE. It needs `time_utc` and `level_ft`, and
+    is written from an hour before the run to an hour after.
+
+    Every time is UTC, so clock changes can't shift a storm. Raises `KeyError` if
+    a blank has no value.
+    """
+    clock = "%m/%d/%Y %H:%M:%S"
+    rain_df = rain_df.filter(
+        pl.col("start_utc") >= start_utc, pl.col("start_utc") < end_utc
+    )
+    blanks = {
+        "rain": "\n".join(
+            f"RAIN {time:{clock}} {rain}"
+            for time, rain in rain_df.select("start_utc", "rain_in_hr").iter_rows()
+        )
+    }
+    if tide_df is not None:
+        hour = timedelta(hours=1)
+        near = pl.col("time_utc").is_between(start_utc - hour, end_utc + hour)
+        levels = tide_df.filter(near).select("time_utc", "level_ft")
+        blanks["tide"] = "\n".join(
+            f"TIDE {time:{clock}} {level}" for time, level in levels.iter_rows()
+        )
+    for name, time in [("start", start_utc), ("end", end_utc)]:
+        blanks[f"{name}_date"], blanks[f"{name}_time"] = f"{time:{clock}}".split()
+    for name, value in settings.items():
+        if isinstance(value, (list, tuple)):
+            # One pair a line, each starting with the curve's name: SWMM ignores
+            # whatever follows the 40th word on a line, without a warning.
+            curve = re.search(rf"^(\S+) .*\${name}\b", template, re.MULTILINE)
+            pairs = [f"{x:.6g} {y:.6g}" for x, y in value]
+            value = f"\n{curve[1] if curve else ''} ".join(pairs)
+        blanks[name] = value
+    return Template(template).substitute(blanks)
+
+
+def corner_settings(settings):
+    """Return a corner model's settings plus the blanks that follow from them.
+
+    `settings` (dict) holds notebook 19's parameters. The street's area is cut to the
+    share whose rain reaches the sewer, and its width is that area over the path to a
+    gutter. The pipe runs from `pipe_depth_ft` below the low spot, at its slope, to
+    the outfall.
+    """
+    sewer_acres = settings["street_acres"] * settings["reaches_sewer"]
+    top_end = settings["low_spot_ft"] - settings["pipe_depth_ft"]
+    drop = settings["pipe_length_ft"] * settings["pipe_slope"]
+    return settings | {
+        "sewer_acres": sewer_acres,
+        "width_ft": sewer_acres * 43_560 / settings["flow_path_ft"],
+        "pipe_ft": settings["pipe_in"] / 12,
+        "pipe_top_end_ft": top_end,
+        "pipe_low_end_ft": top_end - drop,
+    }
+
+
+def run_swmm(inp_text, nodes=(), links=()):
+    """Run EPA's SWMM on an input file's text and return minute-by-minute results.
+
+    `inp_text` (str) is a complete SWMM input file in US units, such as `fill_swmm`
+    returns, with its times in UTC. `nodes` and `links` (lists of str) name the
+    parts to record. The files SWMM needs go in a temporary folder and are deleted.
+    Needs pyswmm.
+
+    Returns a tuple: a Polars DataFrame with `time_utc`, the water depth in each
+    node (`<name>_ft`) and the flow in each link (`<name>_cfs`); and a dict with
+    the share of water SWMM lost or gained in its sums, in percent, for `runoff`
+    and `routing`. Far from zero means the results can't be trusted. `routing` also
+    counts sea water that stood in a pipe at the start, so with a tide use
+    `unaccounted`: the runoff that neither left nor flooded out, which is meaningful
+    only if the model has drained by the end.
+    """
+    from pyswmm import Links, Nodes, Simulation, SystemStats
+
+    rows = []
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "model.inp"
+        path.write_text(inp_text)
+        with Simulation(str(path)) as sim:
+            node_list = [Nodes(sim)[name] for name in nodes]
+            link_list = [Links(sim)[name] for name in links]
+            sim.step_advance(60)
+            for _ in sim:
+                time = sim.current_time.replace(tzinfo=timezone.utc)
+                depths = [node.depth for node in node_list]
+                rows.append([time, *depths, *(link.flow for link in link_list)])
+            water = SystemStats(sim).routing_stats
+            sim.report()
+        report = path.with_suffix(".rpt").read_text(errors="replace")
+    found = re.findall(r"Continuity Error \(%\) \.+\s+(\S+)", report)
+    errors = dict(zip(("runoff", "routing"), map(float, found), strict=True))
+    entered, left = water["wet_weather_inflow"], water["outflow"] + water["flooding"]
+    errors["unaccounted"] = 100 * (entered - left) / entered if entered else 0.0
+    schema = {"time_utc": pl.Datetime("us", "UTC")}
+    schema |= {f"{name}_ft": pl.Float64 for name in nodes}
+    schema |= {f"{name}_cfs": pl.Float64 for name in links}
+    return pl.DataFrame(rows, schema=schema, orient="row"), errors

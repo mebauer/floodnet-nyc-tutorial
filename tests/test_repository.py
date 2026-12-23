@@ -25,7 +25,7 @@ def test_public_names_exist_and_are_listed_once():
 
 def test_package_imports_without_the_optional_libraries():
     # A None entry in `sys.modules` makes that import fail.
-    optional = ["geopandas", "pandas", "pyarrow", "rasterio", "statsmodels"]
+    optional = ["geopandas", "pandas", "pyarrow", "pyswmm", "rasterio", "statsmodels"]
     code = f"import sys; sys.modules.update(dict.fromkeys({optional})); import floodnet"
 
     result = subprocess.run(

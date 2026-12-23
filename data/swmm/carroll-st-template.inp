@@ -1,0 +1,52 @@
+[TITLE]
+Carroll St / 4th Av, Brooklyn. A teaching model: its sewer is assumed. Times are UTC.
+
+[OPTIONS]
+FLOW_UNITS CFS
+FLOW_ROUTING DYNWAVE
+SURCHARGE_METHOD SLOT
+START_DATE $start_date
+START_TIME $start_time
+END_DATE $end_date
+END_TIME $end_time
+REPORT_STEP 00:01:00
+WET_STEP 00:01:00
+DRY_STEP 00:01:00
+ROUTING_STEP $step_s
+
+[RAINGAGES]
+GAGE INTENSITY $rain_interval 1.0 TIMESERIES RAIN
+
+[SUBCATCHMENTS]
+;name   gage  drains to  acres  % paved  width ft  slope %
+STREETS GAGE DIP $sewer_acres 100 $width_ft $street_slope_pct 0
+[SUBAREAS]
+;roughness paved, unpaved; puddles paved, unpaved (in); % of pavement with none
+STREETS 0.01 0.1 $puddles_in 0.1 25 OUTLET
+[INFILTRATION]
+STREETS 3 0.5 4 7 0
+
+[STORAGE]
+;name  bottom ft  deepest ft
+DIP $low_spot_ft 10 0 TABULAR DIP_SHAPE 0 0
+[OUTLETS]
+GRATES DIP MANHOLE 0 TABULAR/HEAD GRATE_FLOW NO
+[WEIRS]
+RIM DIP NEXT_STREET TRANSVERSE $rim_ft 3.0 NO 0 0 NO
+[JUNCTIONS]
+MANHOLE $pipe_top_end_ft $pipe_depth_ft 0 50 0
+[CONDUITS]
+PIPE MANHOLE CANAL $pipe_length_ft $pipe_roughness 0 0
+[XSECTIONS]
+PIPE CIRCULAR $pipe_ft 0 0 0 1
+RIM RECT_OPEN 7 $rim_width_ft 0 0
+[OUTFALLS]
+CANAL $pipe_low_end_ft TIMESERIES TIDE NO
+NEXT_STREET 0 FREE NO
+
+[CURVES]
+DIP_SHAPE STORAGE $storage_curve
+GRATE_FLOW RATING $inlet_curve
+[TIMESERIES]
+$rain
+$tide

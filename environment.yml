@@ -24,3 +24,5 @@ dependencies:
   # links to the source, so edits take effect without reinstalling.
   - pip:
       - -e .
+      # Runs EPA's SWMM, for notebooks 19 and 20.
+      - pyswmm

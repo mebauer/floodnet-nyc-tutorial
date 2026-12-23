@@ -5,9 +5,9 @@ caveats every FloodNet analysis here is checked against. If you build your own
 analysis on this data, the caveats apply there too.
 
 This file covers FloodNet's own data only. The rules and caveats for everything
-the Engineering notebooks (10–18) add to it, such as rain and tide gauges,
-terrain, land cover, runoff and drainage, are in [ENGINEERING.md](ENGINEERING.md).
-Caveats are numbered across both files: 1–11 here, 12–18 there.
+the Engineering notebooks (10–20) add to it, such as rain and tide gauges,
+terrain, land cover, runoff, drainage and a stormwater model, are in [ENGINEERING.md](ENGINEERING.md).
+Caveats are numbered across both files: 1–11 here, 12–20 there.
 
 Most of the caveats below come from FloodNet's own
 [data description](data/Floodnet_Open_Data_-_Data_Description_03.05.2026.pdf),
@@ -81,7 +81,7 @@ reading at the sensor can mean deeper water at the local low point (caveat 1).
 | Moon phase | Days since the most recent new or full moon (0 to ≈ 14.77), from the UTC instant of the day's first flood, using the mean synodic month (29.530589 days) counted from the mean new moon of 2000-01-06 14:20 UTC | Mean lunar cycle and epoch (Meeus, *Astronomical Algorithms*, ch. 49); actual new and full moons differ from the mean by up to about 14 h | notebook 08 section 4 |
 | Usable example peak | A worked example's flood is used only if no gap between its readings that reaches into the 30 minutes either side of the peak is longer than 5 minutes | **Judgment call:** readings are usually a minute apart; a wider gap could hide the peak and blur its timing (caveat 2) | notebook 11 |
 | Silent stretch | For one sensor, the longest interval while installed and up to the data cutoff with no recorded event: from the install date (start of that ET day) or the end of an event, to the start of the next event or the cutoff (or the end of the removal date) | Descriptive, no threshold. Shows where installed time may not have been observed time (caveat 6); not evidence of downtime on its own. Notebook 12 prints how many other non-tidal sensors sharing the same gauge, installed throughout and with events both before and after it, were silent over the same stretch | notebook 12 sections 1, 5 |
-| Time at the sensor | For one event, from its first to its last profile reading > 10 mm; time ≥ 4 in is the sum of the intervals between consecutive readings both ≥ 4 in and at most 6 min apart; for a storm, summed over the events matched to it | FloodNet's event threshold and the Flood tier. **Judgment call:** 6 min allows one step of the 5-minute sampling some sensors used before November 2021, with the few seconds of drift in its readings; a longer gap is left out and counted. Computed from the profile because the summary columns (`duration_mins`, `duration_above_4_inches_mins`) can disagree with it (caveat 2). Not drainage performance (caveat 4); shorter at a sensor mounted higher above the low point (caveat 1) | notebook 12 section 4; notebook 15 section 6 (time Ida's water stood above the dip's spill level) |
+| Time at the sensor | For one event, from its first to its last profile reading > 10 mm; time ≥ 4 in is the sum of the intervals between consecutive readings both ≥ 4 in and at most 6 min apart; for a storm, summed over the events matched to it | FloodNet's event threshold and the Flood tier. **Judgment call:** 6 min allows one step of the 5-minute sampling some sensors used before November 2021, with the few seconds of drift in its readings; a longer gap is left out and counted. Computed from the profile because the summary columns (`duration_mins`, `duration_above_4_inches_mins`) can disagree with it (caveat 2). Not drainage performance (caveat 4); shorter at a sensor mounted higher above the low point (caveat 1) | notebook 12 section 4; notebook 15 section 6 (time Ida's water stood above the dip's spill level); notebook 20 (time ≥ 4 in, observed and modeled) |
 | Same spot | Two sensors within 100 m of each other are treated as the same street location, e.g. a replacement sensor (caveat 9) | **Judgment call:** a street block's length; used only to show other sensors at a worked example's spot and to compare nearby sensors' flood levels, not to merge records | notebook 14 sections 4 and 7 |
 
 Flood and severe flood are nested, not exclusive: every severe flood is also a

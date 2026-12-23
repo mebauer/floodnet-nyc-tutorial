@@ -1,13 +1,13 @@
 # Engineering methods and data caveats
 
-How the Engineering notebooks (10–18) define their terms and choose their
+How the Engineering notebooks (10–20) define their terms and choose their
 parameters when they add other data and methods to FloodNet's: rain and tide
-gauges, terrain, land cover, runoff and drainage.
+gauges, terrain, land cover, runoff, drainage and a stormwater model.
 
 [METHODS.md](METHODS.md) comes first. It covers FloodNet's own data, and its
 Approach applies here too. Terms such as *event*, *flood* and "Time at the
 sensor" are defined there, and so are caveats 1–11; the numbering continues
-here with 12–18.
+here with 12–20.
 
 ## Definitions and parameters
 
@@ -20,7 +20,7 @@ themselves.
 
 | Term | Rule | Basis | Where |
 |---|---|---|---|
-| Rain gauge for a sensor | The nearest of eight hourly gauges (five NYS Mesonet standard stations, and the ASOS stations at Central Park, LaGuardia and JFK) by straight-line distance | **Judgment call:** the nearest gauge is the usual default; notebook 10 estimates how well a gauge at that distance tracks rain at the sensor. See caveat 12 | `floodnet.nearest_gauge`; notebooks 10, 12, 13, 14, 17 |
+| Rain gauge for a sensor | The nearest of eight hourly gauges (five NYS Mesonet standard stations, and the ASOS stations at Central Park, LaGuardia and JFK) by straight-line distance | **Judgment call:** the nearest gauge is the usual default; notebook 10 estimates how well a gauge at that distance tracks rain at the sensor. See caveat 12 | `floodnet.nearest_gauge`; notebooks 10, 12, 13, 14, 17, 19, 20 |
 | Hourly rainfall | Mesonet: clock-hour totals, labelled by the hour's end. ASOS: routine METAR `p01i`, which covers :51 to :51 and is assigned to the next clock hour, 9 minutes off the Mesonet's hours | Source conventions (NWS ASOS User's Guide; IEM HADS archive) | `floodnet.download_mesonet_hourly`, `floodnet.download_asos_hourly`; notebook 10; notebook 11 Appendix B2; notebook 12; notebook 13 (hourly bars, section 1); notebook 17 section 5 |
 | Rain event | A run of wet intervals at one gauge, separated from the next by at least 6 h without rain, totalling at least 0.1 in. Missing intervals count as dry when splitting and are counted per event | 6 h minimum interevent time (Driscoll et al. 1989); 0.1 in is the "measurable storm event" of the federal stormwater sampling rule (40 CFR 122.21(g)(7)(ii)). Notebook 10 prints event counts at 3 h and 12 h | `floodnet.rain_events`; notebooks 10, 11, 13 and 17; notebook 12 sections 1, 3 |
 | Peak intensity | Largest rain total in a fixed 15- or 60-minute window aligned to the record's intervals, in in/hr. Hourly gauges give clock-hour maxima only | Fixed-interval maxima understate the true (sliding) maximum; the conventional factor for one clock hour is 1.13 on average (Hershfield 1961; Weiss 1964), but a single storm's ratio can be anywhere from 1 to above it. So where a storm is compared with a design value (NOAA Atlas 14 return periods, notebook 10), both the clock-hour value and the value × 1.13 are shown, as a range. Notebook 10 section 2 labels a depth with the two Atlas 14 return-period columns it falls between, without interpolating; a storm longer than an hour also gets its total, read at the next longer tabulated duration, which gives a floor ("at least"). Appendix A9 interpolates between columns on log scales, a display reading (**judgment call**) | notebooks 10–13 (notebook 10 sections 1 and 2) |
@@ -98,6 +98,23 @@ covers the city's drainage records.
 | Sag inlet capacity | The smaller of weir flow, 0.37 √(2g) P d^1.5, and orifice flow, 0.67 A √(2g d), for the depth d over DEP's standard catch-basin grate: P is its three open sides and A its 64 slots. The curb opening is left out, which understates deep flow. A half-clogged grate keeps half of P and of A | FHWA HEC-22 (2024) equations 7.14 and 7.15 and section 7.3.1; sizes from DEP drawing SE59A (2025). **Judgment call:** half clogged is a round number. HEC-22 (Example 7.5) also assumes 50 %, but clogged from the curb out, which keeps more of the edge; halving both is simpler and harsher in shallow water. Calculated for the standard design, not measured (caveat 18) | notebook 18 sections 3 and 5 |
 | Catch basins at the dip | DEP catch basins within 3 ft of the full dip; each one's depth of water is measured from the lowest 2017 ground within 3 ft of it | **Judgment call:** 3 ft allows for the basin's mapped point sitting off the gutter. Notebook 18 Appendix A3 prints the count at 1, 5 and 10 ft | notebook 18 sections 4 and 5 |
 | Sewer type and outfall | What DEP's green infrastructure layer records for its installations within 150 m of the sensor | DEP's own records of where those installations drain. **Judgment call:** 150 m is about one long block; notebook 18 prints 400 m too. Not proof of where this corner's basins drain (caveat 18) | notebook 18 section 4 |
+
+### A stormwater model (notebooks 19–20)
+
+Notebook 19 builds a small SWMM model of Carroll St/4th Av, and notebook 20
+compares it with FloodNet's floods. Caveat 19 covers what it can and can't say.
+
+| Term | Rule | Basis | Where |
+|---|---|---|---|
+| Corner model (SWMM) | EPA SWMM 5.2 with dynamic-wave routing: 15-minute "Radar rain" on one subcatchment (streets and sidewalks) → the dip as a storage unit ("Ponding potential, spill depth") → its mapped grates as one outlet, each under its own depth of water ("Sag inlet capacity", clean) → a manhole → one round pipe → an outfall that follows the hourly water level at the Battery. Water above 29 in, the last inch before the dip spills, leaves for good over a 100 ft weir (coefficient 3.0). Baseline area: the geometric mean of the streets inside the "Inlet-bounded area" and the "Contributing area (terrain)" | Structure: Rossman & Huber (2016), Rossman (2017). Weir coefficient and pipe roughness (0.013): SWMM 5.2 User's Manual. **Judgment calls, no grounded basis yet:** the baseline area, the 500 ft path to a gutter, the 100 ft rim, and the pipe's 0.5 % slope and 8 ft depth. Roofs, wastewater, other blocks' water and flow back from the next street are left out | `floodnet.load_corner`, `floodnet.corner_settings`, `floodnet.fill_swmm`, `floodnet.run_swmm`; notebooks 19, 20 |
+| Rain reaching the sewer | 70 % of the rain on the streets, applied as a smaller area; puddles 0.02 in on three quarters of the pavement and none on the rest; surface roughness 0.01 | DEP (2012), Tables 3-3 and 3-4: values fitted to a flow meter on the sewer at 4th Avenue and 12th Street (site OH #16, 185 acres, 89 % hard surfaces) and used for the city's own model. **Judgment call:** DEP's share covers roofs, yards and streets together; streets alone may send more | notebooks 19, 20 |
+| Radar rain | NOAA's MRMS rain for the 1 km square over the sensor. Each clock hour's total is the gauge-corrected product (`MultiSensor_QPE_01H_Pass2`), split between its quarter hours as the radar alone saw them (`RadarOnly_QPE_15M`). Where the radar saw nothing or missed a quarter hour, the total is spread evenly; where the total is missing, the radar stands alone | DEP (2012), section 2.2.2, also tuned its sewer models with 1 km radar rain. Splitting an hourly total by a finer record's pattern is a standard way to disaggregate rain. Chosen by comparing rain with rain, before running the model on it. See caveat 20 | `floodnet.load_radar_rain`, `floodnet.radar_rain_rates`; notebooks 19, 20 |
+| Baseline pipe | The smallest pipe, in 3 in steps from 12 in, whose full flow (Manning) carries the runoff of a 5-year, 60-minute rain (1.75 in) from the baseline area, divided by 2.67 | 1.75 in/hr is the city's sewer design standard (Stormwater Resiliency Plan 2021, p. 5). DEP's own model floods this corner in a 5-year storm, and its plan includes raising the 4th Avenue sewer's capacity by 167 %, to 2.67 times today's (DEP 2023, slides 48–49). **Judgment call:** it assumes the enlarged sewer would just carry a 5-year storm. The full plan has two more phases, so this may be off either way. A stand-in for our streets' share of a shared sewer, not an estimate of the real pipe | notebook 19 section 3 |
+| Water-balance check | The share of the runoff that entered but neither left nor flooded out by the end of the run, when the street has drained. Under 1 % for the scenarios and for every setting carried forward. Full pipes use SWMM's slot method; the default method (EXTRAN) created more water than entered in this model | Standard first check of a model run (Rossman & Simon 2022). SWMM's own routing error isn't used, because it also counts canal water standing in the pipe at the start. **Judgment call** for the 1 %. In notebook 20's grid one setting slightly exceeds it, far from the good ones. So do a few small storms in its Appendix B that carry a trickle and don't flood | `floodnet.run_swmm`; notebook 19 sections 4 and 6; notebook 20 |
+| Model score | For one storm, the mean of two misses at the sensor: deepest water ÷ 6 in, and time ≥ 4 in ("Time at the sensor") ÷ 30 min; averaged over storms. Model depth is depth at the low spot minus FloodNet's offset, never below 0. The time of the peak is reported, not scored | **Judgment call:** 6 in is about the spread between FloodNet's and the elevation model's heights for the sensor (notebook 15); 30 min is two steps of the radar rain. It is lenient with small floods, so notebook 20 also lists whether the model floods at all. Not a blind test: an earlier version of the model, with gauge rain and a larger pipe, had been scored on all of these storms before this one was built. The score, the split and the tolerances were kept from it | notebook 19 section 7; notebook 20 |
+| Withheld storms | Floods at the sensor less than 6 h apart are one storm. Those before 2023 may be used to tune the model; those from 2023 on only test it. The list ends with October 2026, and so do the storms in notebook 20's Appendix B. Each run starts 12 h before the hour of the first flood and ends 9 h after the hour of the last | Split-sample test (Klemeš 1986). **Judgment call** for the year. The fixed end keeps newer storms from changing the test after its result is known; October 2026 was the last full month covered by the rain, tide and flood records when it was set. A correction to an older flood would still change it. The drains changed too: a new storm sewer opened nearby in July 2023 (caveat 18), and DEP planned to finish a larger sewer on 7th Street in 2024 (DEP 2023). So the test may cross a change in the street's drainage | notebook 19 section 7; notebook 20 |
+| Sensitivity ranges | One change at a time from the baseline: area between its two extremes; pipe 36 to 12 in; pipe slope 0.25 to 1 %; the canal held at its lowest and highest hour since October 2020, when the saved tide record starts (Sandy's surge in 2012 isn't in it); rain reaching the sewer 45 to 80 %; grates half clogged; the dip's area ± 20 %; path to the gutter 250 to 1,000 ft; puddles up to 0.10 in; the rim 100 to 10 ft wide. Section 5 also shuts the spill (a 0.01 ft rim) to see how much depth the spilled water could add | Areas from notebook 16; share reaching the sewer from the range DEP (2012) fitted; puddles from SWMM Table A.5. **Judgment calls** for the rest. The ranking is for Ida, this baseline and time ≥ 4 in; the rim changes depth more than time. The pipe's size, slope and depth and the canal's level all set how much it can carry, so only its size is tuned | notebook 20 Appendix A |
+| Good settings | Every pairing of nine areas (evenly spaced ratios between the extremes) and nine pipes (12 to 36 in) whose score on the tuning storms is within 25 % of the best | The idea of keeping every acceptable model: Beven (2006). **Judgment call** for the 25 %; the boxes show similar fits, not a probability | notebook 20 sections 3 and 4 |
 
 ## Data caveats
 
@@ -184,6 +201,24 @@ covers the city's drainage records.
     street. Drainage also changes: in July 2023 the city finished a new storm
     sewer in Gowanus and switched existing catch basins to it, so floods before
     and after that date may have drained through different pipes.
+
+### A stormwater model (notebooks 19–20)
+19. **A model of an unseen sewer is a hypothesis.** The city publishes no pipe
+    data (caveat 18), so the corner model's sewer is assumed, and one pipe
+    stands in for a network that also carries roof water, wastewater and other
+    blocks' runoff. Floods can't settle its size: several pairings of
+    street area and pipe size fit about equally well. Tuned values also
+    absorb other errors, such as those in the rain (caveat 20), so they aren't
+    estimates of the real area or pipe. Matching a flood doesn't show why the
+    street flooded (caveat 4). The model is for learning and for choosing what
+    to measure next, not for design, forecasting or judging the city's drainage.
+20. **Radar estimates rain; it doesn't catch it.** It measures echoes from
+    drops high above the street, in squares about 1 km wide, and turns them
+    into rain with formulas that can be well off in a downpour or hail. NOAA
+    corrects the hourly totals with gauges, probably including the ones used
+    here, so a good match at a gauge isn't independent proof. The 15-minute
+    pattern is radar alone. It still beats a gauge kilometres away for a small,
+    intense storm (caveat 12), but one storm's burst at one corner can be wrong.
 
 ## References
 
@@ -285,3 +320,22 @@ References for notebook 18:
 - NYC DEP (July 12, 2023). *Newly Completed $54 Million Storm Sewer Project
   Alleviates Flooding Along 3rd Avenue in Gowanus, Brooklyn.*
   <https://www.nyc.gov/site/dep/news/23-032/newly-completed-54-million-storm-sewer-project-alleviates-flooding-3rd-avenue-gowanus->
+
+References for notebooks 19 and 20:
+- NOAA National Severe Storms Laboratory. *Multi-Radar/Multi-Sensor System
+  (MRMS)*, archive on AWS. <https://registry.opendata.aws/noaa-mrms-pds/>
+- NYC DEP (2012). *InfoWorks Citywide Recalibration Report: Updates to and
+  Recalibration of October 2007 NYC Landside Models.*
+  <https://www.nyc.gov/assets/dep/downloads/pdf/water/nyc-waterways/citywide-ltcp/infoworks-citywide-recalibration-report.pdf>
+- NYC DEP (2023). Flooding and sewer systems, slides 42–52 in *Gowanus
+  Oversight Task Force Quarterly Public Meeting #3*, September 28, 2023. Copy
+  hosted by Streetsblog NYC.
+  <https://nyc.streetsblog.org/wp-content/uploads/sites/9/2023/10/GOTF-Quarterly-Public-Meeting_Sep-28-2023_FINAL-Deck.pdf>
+- Beven, K. (2006). A manifesto for the equifinality thesis. *Journal of
+  Hydrology*, 320, 18–36. <https://doi.org/10.1016/j.jhydrol.2005.07.007>
+- Klemeš, V. (1986). Operational testing of hydrological simulation models.
+  *Hydrological Sciences Journal*, 31(1), 13–24.
+  <https://doi.org/10.1080/02626668609491024>
+- The SWMM 5.2 User's Manual (Rossman & Simon 2022), the SWMM Reference Manual
+  (Rossman & Huber 2016; Rossman 2017) and the Stormwater Resiliency Plan
+  (2021), Appendix B, listed above.

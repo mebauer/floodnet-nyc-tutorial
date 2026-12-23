@@ -4,14 +4,18 @@ Functions that read or save files take their paths from the caller. rasterio is
 imported only inside the functions that need it.
 """
 
+import gzip
 import io
 import json
 import math
 import shutil
+import struct
 import tempfile
 import time
+import warnings
 import zipfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -19,7 +23,7 @@ import numpy as np
 import polars as pl
 import requests
 
-from .analysis import high_waters
+from .analysis import grate_inflow, high_waters
 from .constants import EVENT_KEY, TIDE_GAUGES
 
 
@@ -601,6 +605,111 @@ def download_asos_1min(station, start, end, every="5m"):
         .with_columns(pl.lit(station).alias("station"))
         .select("station", "time_utc", "precip_in", "minutes_reported")
     )
+
+
+RADAR_URL = "https://noaa-mrms-pds.s3.amazonaws.com/CONUS"
+# Radar alone, every 15 minutes; and hourly totals NOAA has corrected with gauges.
+RADAR_15MIN, RADAR_HOURLY = "RadarOnly_QPE_15M_00.00", "MultiSensor_QPE_01H_Pass2_00.00"
+
+
+def _read_radar_square(raw, latitude, longitude):
+    """Return the rain (in) in one square of an MRMS file, or `None` if missing.
+
+    `raw` (bytes) is a gzipped GRIB2 file: numbered sections, one of which holds the
+    whole map as a PNG image. Only that packing is read; raises `ValueError` for any
+    other.
+    """
+    from rasterio.io import MemoryFile
+    from rasterio.windows import Window
+
+    message, sections, at = gzip.decompress(raw), {}, 16
+    while message[at : at + 4] != b"7777":
+        size, number = struct.unpack(">IB", message[at : at + 5])
+        sections[number] = message[at : at + size]
+        at += size
+    packing, reference = struct.unpack(">Hf", sections[5][9:15])
+    if packing != 41 or sections[6][5] != 255:
+        raise ValueError(f"This radar file isn't packed as a PNG (template {packing})")
+
+    # GRIB2 marks a negative power with the top bit.
+    powers = struct.unpack(">HH", sections[5][15:19])
+    twos, tens = [-(p & 0x7FFF) if p & 0x8000 else p for p in powers]
+
+    # The grid starts at its north-west square, in millionths of a degree.
+    north, west = (x / 1e6 for x in struct.unpack(">II", sections[3][46:54]))
+    row, col = round((north - latitude) / 0.01), round((longitude + 360 - west) / 0.01)
+    with MemoryFile(sections[7][5:]) as memory, memory.open() as image:
+        stored = float(image.read(1, window=Window(col, row, 1, 1))[0, 0])
+    rain_mm = (reference + stored * 2.0**twos) / 10.0**tens
+    return None if rain_mm < 0 else rain_mm / 25.4
+
+
+def _download_radar_square(product, end_utc, latitude, longitude):
+    """Return one square's rain (in) for the interval ending at `end_utc`.
+
+    `None` where NOAA's archive has no such file.
+    """
+    name = f"MRMS_{product}_{end_utc:%Y%m%d-%H%M%S}.grib2.gz"
+    url = f"{RADAR_URL}/{product}/{end_utc:%Y%m%d}/{name}"
+    for attempt in range(4):
+        try:
+            response = requests.get(url, timeout=90)
+        except requests.RequestException:
+            response = None
+        if response is not None and response.ok:
+            return _read_radar_square(response.content, latitude, longitude)
+        if response is not None and response.status_code == 404:
+            return None
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"Radar download failed: {url}")
+
+
+def load_radar_rain(path, latitude, longitude, windows):
+    """Return radar rain at one place, downloading only what isn't saved in `path`.
+
+    `windows` is a list of (start, end) UTC datetimes on the hour. Rain comes from
+    NOAA's Multi-Radar/Multi-Sensor system (MRMS), in squares about 1 km wide. Each
+    map covers the country, so an hour takes about 2 MB of downloads; only the square
+    holding the point is kept, and `path` must hold one place only.
+
+    Returns a row per 15 minutes: `start_utc`, `radar_in` (rain from radar alone) and
+    `hourly_in` (the whole hour's total, corrected with gauges, repeated on its four
+    rows). A value NOAA's archive lacks is null.
+    """
+    path = Path(path)
+    quarter, hour = timedelta(minutes=15), timedelta(hours=1)
+    wanted = set()
+    for start, end in windows:
+        wanted |= {start + k * quarter for k in range(round((end - start) / quarter))}
+
+    schema = {
+        "start_utc": pl.Datetime("us", "UTC"),
+        "radar_in": pl.Float64,
+        "hourly_in": pl.Float64,
+    }
+    saved = pl.read_parquet(path) if path.exists() else pl.DataFrame(schema=schema)
+    missing = sorted(wanted - set(saved["start_utc"]))
+    # Save after each day's worth, so a download that stops can pick up again.
+    for first in range(0, len(missing), 96):
+        batch = missing[first : first + 96]
+        hours = sorted({t.replace(minute=0) for t in batch})
+        jobs = [(RADAR_15MIN, t + quarter) for t in batch]
+        jobs += [(RADAR_HOURLY, t + hour) for t in hours]
+        with warnings.catch_warnings(), ThreadPoolExecutor(12) as pool:
+            # The PNG inside each file has no coordinates of its own; that's expected.
+            warnings.filterwarnings("ignore", message="Dataset has no geotransform")
+            squares = pool.map(
+                lambda job: _download_radar_square(*job, latitude, longitude), jobs
+            )
+            rain = list(squares)
+        totals = dict(zip(hours, rain[len(batch) :]))
+        rows = [
+            (t, value, totals[t.replace(minute=0)]) for t, value in zip(batch, rain)
+        ]
+        new = pl.DataFrame(rows, schema=schema, orient="row")
+        saved = pl.concat([saved, new]).sort("start_utc")
+        saved.write_parquet(path)
+    return saved.filter(pl.col("start_utc").is_in(list(wanted)))
 
 
 def download_coops(station, start, end, product="water_level", datum="NAVD"):
@@ -1723,3 +1832,80 @@ def fetch_land_cover_area(
         sidecar_part.unlink(missing_ok=True)
     # Read back, so a fetch and a reuse return the same types.
     return path, json.loads(sidecar_path.read_text())
+
+
+def load_corner(terrain_dir, prefix="carroll-st", outfall="OH-007"):
+    """Return a corner's measured and derived parts for a SWMM model.
+
+    Reads the files notebooks 15 to 18 saved in `terrain_dir` (str), all of which
+    start with `prefix`. `outfall` (str) names the sewer outfall notebook 18 found.
+
+    Returns a dict: `rim_in`, the dip's depth before it spills; `storage_curve`, pairs
+    of depth (ft) and water surface (ft²); `least_acres` and `most_acres`, the roadbed
+    and sidewalk that drain here if every inlet uphill works and if none does;
+    `low_spot_ft`, the lowest ground (NAVD88); `inlet_curve`, pairs of depth at the low
+    spot (ft) and what all the dip's `grates` take together, clean (ft³/s); and
+    `outfall_ft`, the straight distance to the outfall.
+    """
+    import geopandas as gpd
+    import rasterio
+    from rasterio.features import geometry_mask
+
+    folder = Path(terrain_dir)
+
+    def read_shapes(name):
+        return gpd.read_file(folder / f"{prefix}-{name}.geojson").to_crs(2263)
+
+    # The dip, up to the last inch before it spills (notebook 15).
+    dip_df = pl.read_csv(folder / f"{prefix}-dip-storage.csv").filter(
+        ~pl.col("joins_lower") & ~pl.col("at_edge")
+    )
+    rim_in = dip_df["depth_in"].max()
+    storage_curve = [(0, 0)] + [
+        (depth / 12, area)
+        for depth, area in dip_df.select("depth_in", "area_ft2").rows()
+    ]
+
+    # Roadbed and sidewalk inside notebook 16's two areas.
+    area_of = read_shapes("wide-contributing-area").set_index("feature").geometry
+    roadbed, sidewalk = [
+        read_shapes(f"wide-{name}").make_valid().union_all()
+        for name in ("roadbed", "sidewalk")
+    ]
+    streets = roadbed.union(sidewalk)
+    least_acres, most_acres = [
+        area_of[name].intersection(streets).area / 43_560
+        for name in ("inlet-bounded area", "contributing area")
+    ]
+
+    with rasterio.open(folder / f"{prefix}-dem-2017-m.tif") as src:
+        ground_ft = src.read(1).astype(float) / M_PER_FT
+        transform = src.transform
+
+    def lowest_ground(shape):
+        outside = geometry_mask([shape], ground_ft.shape, transform, all_touched=True)
+        return ground_ft[~outside].min()
+
+    # Each grate takes water under its own depth, so add them up. A basin belongs to
+    # the dip within 3 ft (ENGINEERING.md, "Catch basins at the dip").
+    dip = area_of["dip"]
+    basins = read_shapes("wide-catch-basins")
+    basins = basins[basins.distance(dip) <= 3]
+    low_spot_ft = lowest_ground(dip)
+    grate_ft = np.array([lowest_ground(p.buffer(3)) for p in basins.geometry])
+    heights_in = (grate_ft - low_spot_ft) * 12
+    inlet_curve = [
+        (depth / 12, grate_inflow(depth - heights_in).sum())
+        for depth in range(0, 61, 2)
+    ]
+    outfall_point = read_shapes("outfalls").set_index("unitid").geometry[outfall]
+    return {
+        "rim_in": rim_in,
+        "storage_curve": storage_curve,
+        "least_acres": least_acres,
+        "most_acres": most_acres,
+        "low_spot_ft": low_spot_ft,
+        "grates": len(basins),
+        "inlet_curve": inlet_curve,
+        "outfall_ft": round(outfall_point.distance(dip)),
+    }

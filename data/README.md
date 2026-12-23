@@ -12,9 +12,10 @@ For more datasets to explore, see [DATASETS.md](../DATASETS.md).
 | Where | What | Saved by |
 |---|---|---|
 | This folder | FloodNet's flood events and sensors, their documentation, and borough outlines | [Notebook 00](../notebooks/00-download-data.ipynb) |
-| [`rainfall/`](rainfall/) | Rain-gauge records and design rainfall | [Notebook 10](../notebooks/10-rainfall-data.ipynb) |
+| [`rainfall/`](rainfall/) | Rain-gauge records, radar rain and design rainfall | [Notebook 10](../notebooks/10-rainfall-data.ipynb) |
 | [`tides/`](tides/) | Tide-gauge records and predictions | [Notebook 14](../notebooks/14-tides-and-flood-response.ipynb) |
 | [`terrain/`](terrain/) | Elevation and street maps around one sensor, Carroll St/4th Av in Brooklyn | Notebooks [15](../notebooks/15-where-water-collects.ipynb), [16](../notebooks/16-where-water-comes-from.ipynb), [17](../notebooks/17-rainfall-to-runoff.ipynb) and [18](../notebooks/18-how-water-leaves-the-street.ipynb) |
+| [`swmm/`](swmm/) | A small stormwater model of the same corner | [Notebook 19](../notebooks/19-first-swmm-model.ipynb) |
 
 ## FloodNet and borough files
 
@@ -41,6 +42,7 @@ of the copy saved here. Flood times are in UTC.
 | `mesonet-raw.parquet` | Hourly rain at NYS Mesonet stations, as sent. Units change from millimetres to inches partway through | Downloaded: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) |
 | `asos-hourly.parquet` | Hourly rain at Central Park, LaGuardia and JFK | Downloaded: Iowa Environmental Mesonet |
 | `asos-5min.parquet` | Five-minute rain at LaGuardia and JFK | Computed from one-minute records, Iowa Environmental Mesonet |
+| `carroll-st-radar.parquet` | Radar rain at the Carroll St/4th Av sensor, every 15 minutes, for the storms in notebooks 19 and 20 only. `radar_in` is radar alone; `hourly_in` is the whole hour's total, corrected with gauges | Downloaded: NOAA [MRMS](https://registry.opendata.aws/noaa-mrms-pds/), one grid square kept |
 | `atlas14-central-park.csv` | Design rainfall depths at Central Park, by duration and return period | Downloaded: [NOAA Atlas 14](https://hdsc.nws.noaa.gov/pfds/) |
 | `atlas14-60min-by-gauge.csv` | The 60-minute design depths at each gauge | Downloaded: NOAA Atlas 14 |
 | `examples/` | Small sample downloads shown in the lesson | Downloaded: Iowa Environmental Mesonet |
@@ -97,6 +99,18 @@ on; the other `carroll-st-` files cover a smaller area around the sensor. A
 | `carroll-st-wide-scout-10ft.tif` | A coarse first look at the terrain, in feet | Downloaded: the 2017 elevation service |
 | `carroll-st-wide-landcover-2017.tif` | Land cover, such as trees, roads and buildings | Downloaded: NYC Open Data [`he6d-2qns`](https://data.cityofnewyork.us/d/he6d-2qns) |
 | `carroll-st-wide-runoff.csv` | Runoff estimates from an earlier notebook 17 | Computed |
+
+## `swmm/`
+
+The model of notebooks 19 and 20. Its sewer is assumed, not a record of the
+city's pipes.
+
+| File | What it holds | Source |
+|---|---|---|
+| `carroll-st-template.inp` | The SWMM model, with a `$name` where each value goes | Written by hand for this project; notebook 19 reads it |
+| `carroll-st-baseline.json` | The starting value for each blank | Computed by notebook 19 |
+| `carroll-st-storms.csv` | The storms that flooded the sensor (UTC), and whether each may tune the model or only test it | Computed by notebook 19 |
+| `carroll-st-ida.inp` | A finished input file for Hurricane Ida, which opens in EPA's SWMM program | Computed by notebook 19 |
 
 ## Updating the data
 

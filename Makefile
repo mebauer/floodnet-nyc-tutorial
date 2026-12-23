@@ -3,13 +3,13 @@
 #   make test         run the tests in tests/ (seconds, no network)
 #   make notebooks    re-run notebooks 01-09 on the data already in data/
 #   make refresh      download new data (notebook 00), then re-run 01-09
-#   make engineering  re-run notebooks 10-18, only when asked: they teach
+#   make engineering  re-run notebooks 10-20, only when asked: they teach
 #                     methods and don't need the latest data. They download
 #                     rain and tide records if FloodNet's data have moved on.
 
 NOTEBOOKS   := $(sort $(wildcard notebooks/[0-9][0-9]-*.ipynb))
 ANALYSIS    := $(filter notebooks/0%,$(filter-out notebooks/00-%,$(NOTEBOOKS)))
-ENGINEERING := $(filter notebooks/1%,$(NOTEBOOKS))
+ENGINEERING := $(filter notebooks/1% notebooks/2%,$(NOTEBOOKS))
 JUPYTER     ?= jupyter
 EXECUTE      = $(JUPYTER) nbconvert --to notebook --execute --inplace
 
@@ -19,7 +19,7 @@ test:
 	@python -m pytest
 
 # All in order: 11-14 read the rain records notebook 10 writes, and 17 reads
-# 15's storage curve and 16's area.
+# 15's storage curve and 16's area. 20 reads the model 19 saves.
 engineering:
 	@$(MAKE) --no-print-directory notebooks ANALYSIS="$(ENGINEERING)"
 

@@ -20,6 +20,7 @@ dependencies = [
 # Needed only by some functions, so `import floodnet` works without them.
 [project.optional-dependencies]
 maps = ["geopandas", "pandas", "pyarrow"]  # plot_ranked_sensors
+swmm = ["pyswmm"]  # run_swmm
 stats = ["statsmodels"]  # flood_level
 terrain = ["rasterio"]  # fetch_dem_*, fetch_land_cover_area
 

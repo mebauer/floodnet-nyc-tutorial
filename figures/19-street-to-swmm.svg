@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 600" width="1060" height="600" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The same corner twice: as a street, and as the parts of a SWMM model</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker>
+  </defs>
+  <rect width="1060" height="600" fill="#ffffff"/>
+  <text x="20" y="28" font-size="17" font-weight="bold">One corner, drawn twice</text>
+  <text x="20" y="48" fill="#555">Conceptual sketch, not to scale</text>
+
+  <!-- the street -->
+  <text x="20" y="86" font-weight="bold" fill="#555">THE STREET</text>
+  <polygon points="20,150 380,206 430,236 530,236 580,212 720,212 720,322 20,322" fill="#e9dfcf"/>
+  <polyline points="20,150 380,206 430,236 530,236 580,212 720,212 720,322" fill="none" stroke="#555" stroke-width="3"/>
+  <polygon points="393,214 430,236 530,236 576,214" fill="#4c8bd6" fill-opacity="0.6"/>
+  <g stroke="#7DB9DE" stroke-width="3">
+    <line x1="90" y1="96" x2="82" y2="126"/><line x1="140" y1="100" x2="132" y2="130"/><line x1="190" y1="106" x2="182" y2="136"/><line x1="240" y1="112" x2="232" y2="142"/><line x1="290" y1="120" x2="282" y2="150"/>
+  </g>
+  <line x1="130" y1="158" x2="330" y2="189" stroke="#2b6cb0" stroke-width="4" marker-end="url(#a)"/>
+  <rect x="466" y="240" width="28" height="60" fill="#dfe5eb" stroke="#555"/>
+  <line x1="462" y1="237" x2="498" y2="237" stroke="#111" stroke-width="6" stroke-dasharray="5,3"/>
+  <polygon points="466,276 494,276 900,292 900,316 466,300" fill="#9aa5b1" stroke="#555"/>
+  <line x1="560" y1="291" x2="800" y2="300" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+  <rect x="902" y="262" width="138" height="60" fill="#4c8bd6" fill-opacity="0.45"/>
+  <text x="954" y="298" fill="#1d4e89">canal</text>
+  <path d="M572,206 C600,190 630,192 656,204" fill="none" stroke="#2b6cb0" stroke-width="3" marker-end="url(#a)"/>
+
+  <!-- ties between the two drawings -->
+  <g stroke="#bbb" stroke-dasharray="3,5" stroke-width="2">
+    <line x1="110" y1="330" x2="110" y2="404"/><line x1="290" y1="330" x2="290" y2="406"/><line x1="480" y1="330" x2="480" y2="402"/><line x1="970" y1="330" x2="970" y2="438"/>
+  </g>
+
+  <!-- the model -->
+  <text x="20" y="372" font-weight="bold" fill="#555">THE MODEL</text>
+  <g stroke="#2b6cb0" stroke-width="3" fill="none">
+    <line x1="146" y1="440" x2="222" y2="440" marker-end="url(#a)"/>
+    <line x1="352" y1="440" x2="428" y2="440" marker-end="url(#a)"/>
+    <line x1="480" y1="472" x2="480" y2="526" marker-end="url(#a)"/>
+    <polyline points="496,544 970,544 970,480" marker-end="url(#a)"/>
+    <line x1="534" y1="432" x2="690" y2="432" stroke-dasharray="7,4" marker-end="url(#a)"/>
+  </g>
+  <circle cx="110" cy="440" r="30" fill="#7DB9DE"/><text x="110" y="490" text-anchor="middle" font-weight="bold">Rain gage</text>
+  <rect x="228" y="412" width="122" height="56" rx="6" fill="#d9e6c8" stroke="#555"/><text x="289" y="438" text-anchor="middle" font-weight="bold">Subcatchment</text><text x="289" y="456" text-anchor="middle" fill="#555">the streets</text>
+  <polygon points="428,408 532,408 512,470 448,470" fill="#9cc3ec" stroke="#555"/><text x="480" y="436" text-anchor="middle" font-weight="bold">Storage</text><text x="480" y="455" text-anchor="middle">the dip</text>
+  <text x="492" y="504" font-weight="bold">Outlet</text><text x="543" y="504" fill="#555">the grates</text>
+  <circle cx="480" cy="544" r="13" fill="#fff" stroke="#111" stroke-width="3"/><text x="458" y="541" text-anchor="end" font-weight="bold">Junction</text><text x="458" y="559" text-anchor="end" fill="#555">the manhole</text>
+  <text x="730" y="534" text-anchor="middle" font-weight="bold">Conduit</text><text x="730" y="566" text-anchor="middle" fill="#555">the sewer pipe</text>
+  <polygon points="944,444 996,444 970,474" fill="#1d4e89"/><text x="1002" y="462" font-weight="bold">Outfall</text>
+  <text x="612" y="420" text-anchor="middle" font-weight="bold">Weir</text><text x="612" y="454" text-anchor="middle" fill="#555">over the rim</text>
+  <polygon points="698,418 746,418 722,446" fill="#1d4e89"/><text x="754" y="428" font-weight="bold">Outfall</text><text x="754" y="446" fill="#555">the next street</text>
+</svg>

@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -373,3 +374,99 @@ def test_unusable_map_features_are_not_saved(answer, tmp_path, text, message):
         floodnet.fetch_open_data_box("abcd-1234", (-74, 40, -73, 41), path, limit=2)
 
     assert not path.exists()
+
+
+# --- NOAA radar rain
+
+
+def radar_file(value, row=2, col=1, shape=(4, 5), template=41):
+    """Return a small MRMS file (gzipped GRIB2) with `value` mm in one square.
+
+    Its north-west square is centered on 41 N, 74 W, and squares are 0.01 degree.
+    """
+    import gzip
+    import struct
+
+    from rasterio.io import MemoryFile
+
+    # Stored as (value + 3) x 10, as MRMS does with its -3 for "missing".
+    grid = np.full(shape, 30, dtype="uint16")
+    grid[row, col] = round((value + 3) * 10)
+    profile = {"driver": "PNG", "width": shape[1], "height": shape[0], "count": 1}
+    with MemoryFile() as memory:
+        with memory.open(dtype="uint16", **profile) as image:
+            image.write(grid, 1)
+        png = memory.read()
+
+    def section(number, body):
+        return struct.pack(">IB", len(body) + 5, number) + body
+
+    corner = struct.pack(">II", 41_000_000, 286_000_000)
+    return gzip.compress(
+        bytes(16)
+        + section(3, bytes(41) + corner + bytes(18))
+        + section(5, struct.pack(">IHfHHB", grid.size, template, -30.0, 0, 1, 16))
+        + section(6, b"\xff")
+        + section(7, png)
+        + b"7777"
+    )
+
+
+def test_radar_square_is_read_in_inches():
+    # Row 2, column 1 is centered on 40.98 N, 73.99 W.
+    raw = radar_file(25.4)
+
+    assert data._read_radar_square(raw, 40.983, -73.988) == pytest.approx(1.0)
+    assert data._read_radar_square(raw, 41.0, -74.0) == 0
+
+
+def test_radar_square_marked_missing_is_none():
+    assert data._read_radar_square(radar_file(-3), 40.98, -73.99) is None
+
+
+def test_radar_file_in_another_format_is_refused():
+    with pytest.raises(ValueError, match="packed"):
+        data._read_radar_square(radar_file(1, template=0), 40.98, -73.99)
+
+
+def test_radar_rain_downloads_only_what_is_not_saved(monkeypatch, tmp_path):
+    asked = []
+
+    def fake(product, end_utc, latitude, longitude):
+        asked.append((product, end_utc))
+        return 0.5 if product.startswith("Multi") else 0.1
+
+    monkeypatch.setattr(data, "_download_radar_square", fake)
+    path = tmp_path / "radar.parquet"
+    start = pl.datetime(2024, 1, 1, time_zone="UTC")
+    start = pl.select(start).item()
+    first = [(start, start + timedelta(hours=1))]
+
+    rain = floodnet.load_radar_rain(path, 40.98, -73.99, first)
+
+    # Four quarter hours and one hourly total, each filed under its end.
+    assert len(asked) == 5
+    assert rain["start_utc"][0] == start
+    assert rain["radar_in"].to_list() == [0.1] * 4
+    assert rain["hourly_in"].to_list() == [0.5] * 4
+
+    asked.clear()
+    both = [*first, (start + timedelta(hours=1), start + timedelta(hours=2))]
+    assert floodnet.load_radar_rain(path, 40.98, -73.99, both).height == 8
+    assert min(end for _, end in asked) > start + timedelta(hours=1)
+
+
+# --- the corner model's geometry, from the saved terrain files
+
+
+def test_corner_parts_agree_with_the_lessons():
+    corner = floodnet.load_corner(Path(__file__).parent.parent / "data" / "terrain")
+
+    # Notebook 15: the dip holds water 29 in deep before it spills.
+    assert corner["rim_in"] == 29
+    depths, areas = zip(*corner["storage_curve"])
+    assert depths[0] == areas[0] == 0
+    assert list(areas) == sorted(areas)
+    assert 0 < corner["least_acres"] < corner["most_acres"]
+    flows = [flow for _, flow in corner["inlet_curve"]]
+    assert flows[0] == 0 and flows == sorted(flows)

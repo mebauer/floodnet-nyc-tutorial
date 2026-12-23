@@ -53,7 +53,7 @@ described in [METHODS.md](METHODS.md) for FloodNet and
 | NYS Mesonet and NYC Micronet five-minute data | https://nysmesonet.org/networks/nyc | FloodNet's recommended rain source, at five-minute resolution. The quality-controlled archive is available on request |
 | ASOS hourly rainfall (Central Park, LaGuardia, JFK) | https://mesonet.agron.iastate.edu/request/download.phtml | Hourly rain at three National Weather Service stations, via the Iowa Environmental Mesonet. Each hour runs from :51 to :51 |
 | ASOS one-minute rainfall (LaGuardia, JFK) | https://mesonet.agron.iastate.edu/request/asos/1min.phtml | One-minute rain, fine enough to time the 15-minute bursts behind street flooding. Has gaps and occasional spurious rain |
-| NOAA Multi-Radar/Multi-Sensor (MRMS) rainfall | https://registry.opendata.aws/noaa-mrms-pds/ | Radar rainfall on a 1 km grid every 2 minutes, giving rain at every sensor. Can be biased in heavy downpours, so it complements gauges rather than replacing them |
+| NOAA Multi-Radar/Multi-Sensor (MRMS) rainfall | https://registry.opendata.aws/noaa-mrms-pds/ | Radar rainfall on a 1 km grid every 2 minutes, giving rain at every sensor. Can be biased in heavy downpours, so it complements gauges rather than replacing them. Used in notebooks 19 and 20 as 15-minute totals |
 | NOAA Atlas 14 precipitation frequency | https://hdsc.nws.noaa.gov/pfds/ | Design rainfall depths by duration and return period. Shows how rare a storm was |
 
 ## Tides
