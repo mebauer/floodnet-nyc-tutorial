@@ -89,6 +89,24 @@ def scale_bar(ax, length_ft):
                 textcoords="offset points", fontsize=9, color=MUTED)
 
 
+def draw_person(ax, x, height, color="#8A8A8A"):
+    """Draw a standing figure, `height` tall, with its feet at 0 and centered on `x`.
+
+    It gives a depth something to be compared with. `x` and `height` (float) are in
+    the axis's own units; both axes must use the same unit and an equal aspect, or
+    the figure is stretched.
+    """
+    body = np.array([
+        # From the left foot up the left side, then down the right side.
+        (-0.075, 0), (-0.085, 0.47), (-0.10, 0.50), (-0.14, 0.50), (-0.13, 0.80),
+        (-0.09, 0.845), (0.09, 0.845), (0.13, 0.80), (0.14, 0.50), (0.10, 0.50),
+        (0.085, 0.47), (0.075, 0), (0.015, 0), (0, 0.44), (-0.015, 0),
+    ])
+    style = {"facecolor": color, "edgecolor": "none", "zorder": 2}
+    ax.add_patch(plt.Polygon(body * height + [x, 0], **style))
+    ax.add_patch(plt.Circle((x, 0.93 * height), 0.07 * height, **style))
+
+
 def _tz_label(tz) -> str:
     """Return the axis-label name for a column's time zone.
 

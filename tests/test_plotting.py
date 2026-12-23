@@ -181,3 +181,18 @@ def test_lesson_text_and_scale_bar():
     assert {a.get_text() for a in fig.artists} == {"Title", "Detail"}
     assert np.ptp(ax.lines[0].get_xdata()) == 200
     assert ax.texts[0].get_text() == "200 ft, north up"
+
+
+def test_draw_person_stands_on_the_ground_at_the_given_height():
+    """The figure's feet are at 0 and the top of its head at `height`."""
+    fig, ax = plt.subplots()
+    floodnet.draw_person(ax, x=100, height=66)
+
+    boxes = [patch.get_extents().transformed(ax.transData.inverted())
+             for patch in ax.patches]
+    assert min(box.y0 for box in boxes) == pytest.approx(0)
+    assert max(box.y1 for box in boxes) == pytest.approx(66)
+    # Centred on x.
+    left, right = min(box.x0 for box in boxes), max(box.x1 for box in boxes)
+    assert (left + right) / 2 == pytest.approx(100)
+    plt.close(fig)
